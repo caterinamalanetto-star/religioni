@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il presepe che si dirada – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; align-items: center; }
+  .btns button, .btns select { font: 500 13px/1.2 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 999px; padding: 9px 13px; cursor: pointer; }
+  .btns button[aria-pressed="true"], .btns button.main { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  svg { display: block; overflow: visible; }
+  #cr { margin-top: 14px; }
+  .yr { display: flex; align-items: center; gap: 14px; margin: 14px 0 0; } .yr b { font-size: 34px; letter-spacing: -.02em; min-width: 84px; font-variant-numeric: tabular-nums; } .yr input { flex: 1; accent-color: var(--ink); height: 30px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0 0; } .two div { border-top: 2px solid var(--red); padding-top: 7px; } .two div + div { border-color: var(--blue-2); } .two b { display: block; font-size: 30px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .two span { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub">Ogni statuina è un cristiano ogni mille abitanti. Sposta l'anno e guarda il presepe diradarsi, mentre il numero assoluto cresce</p>
+  </header>
+  <div class="btns" id="ctl"></div>
+  <div id="cr"></div>
+  <div class="yr"><b id="y"></b><input type="range" id="sl" min="0" step="1" aria-label="Anno"><span class="btns" style="margin:0"><button type="button" id="pl">▶ Play</button></span></div>
+  <div class="two" id="two"></div>
+  <p class="r-note" id="nota"></p>
+  <footer class="r-foot"><span>Fonte: Ufficio centrale di statistica di Israele, serie riportata da Jewish Virtual Library. Censimenti palestinesi 1997, 2007 e 2017, riportati da The Jewish Press e Minority Rights Group</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function () {
+  "use strict";
+  var R = Radar, f0 = function (v) { return R.fmt(v, 0); };
+
+  R.loadCSV("../data/cristiani-serie-storica.csv").then(function (rows) {
+    var D = {}; rows.forEach(function (r) { (D[r["Territorio"]] = D[r["Territorio"]] || []).push({ y: +r["Anno"], n: R.num(r["Cristiani"]), q: R.num(r["Quota (%)"]) }); });
+    var IS = D["Israele"], K = Object.keys(D), cur = K[0], i = 0, tm = null, fig = null, sc = null, sl = document.getElementById("sl"), f1 = function (v) { return R.fmt(v, 1); };
+    d3.select("#title").text("I cristiani in Israele sono cinque volte quelli del " + IS[0].y + ", ma pesano meno"); if (Math.round(IS[IS.length - 1].n / IS[0].n) !== 5) throw new Error("titolo da aggiornare");
+    d3.select("#nota").text("Per Israele sono mostrati un anno per decennio, il 1949 e il 2025, che è una stima preliminare. I confini statistici israeliani comprendono Gerusalemme Est dal 1967. Per i Territori palestinesi ci sono solo i tre censimenti. Una parte dei residenti di Gerusalemme Est può essere contata in entrambe le serie, che quindi non vanno sommate.");
+    d3.select("#ctl").selectAll("button").data(K).join("button").attr("type", "button").text(String).on("click", function (e, k) { stop(); cur = k; i = 0; sl.max = D[k].length - 1; paint(); play(); });
+    sl.max = IS.length - 1; sl.addEventListener("input", function () { stop(); i = +sl.value; paint(); }); d3.select("#pl").on("click", function () { if (tm) stop(); else { if (i >= D[cur].length - 1) i = 0; paint(); play(); } });
+    function stop() { if (tm) tm.stop(); tm = null; d3.select("#pl").text("▶ Play"); }
+    function play() { d3.select("#pl").text("■ Ferma"); tm = d3.interval(function () { if (i >= D[cur].length - 1) { stop(); return; } i++; paint(); }, R.reduced ? 400 : 1500); }
+    function paint() {
+      var d = D[cur][i], m = Math.round(d.q * 10); sl.value = i; d3.select("#y").text(d.y); d3.selectAll("#ctl button").attr("aria-pressed", function (k) { return k === cur; });
+      d3.select("#two").html("<div><b>" + m + " su 1.000</b><span>abitanti sono cristiani, cioè il " + f1(d.q) + "%</span></div><div><b>" + f0(d.n) + "</b><span>cristiani in tutto</span></div>");
+      if (fig) { fig.transition().duration(R.reduced ? 0 : 1100).ease(d3.easeCubicInOut).attr("transform", function (f) { return "translate(" + (f.k < m ? f.x : f.x < 360 ? -50 : 770) + "," + f.y + ") scale(" + f.s + ")"; }); sc.attr("aria-label", cur + ", " + d.y + ": " + m + " cristiani ogni mille abitanti"); }
+    }
+    var parts = {}, first = true;
+    R.responsive("#cr", function (W, ph) {
+      d3.select("#cr").select("svg").remove(); sc = d3.select("#cr").append("svg").attr("viewBox", "0 0 720 380").attr("width", W).style("overflow", "hidden").attr("role", "img"); var rnd = d3.randomLcg(12);
+      parts.st = sc.append("g").selectAll("circle").data(d3.range(55).map(function () { return [rnd() * 720, rnd() * 190, .8 + rnd() * 1.7, rnd() * 6]; })).join("circle").attr("cx", function (d) { return d[0]; }).attr("cy", function (d) { return d[1]; }).attr("r", function (d) { return d[2]; }).style("fill", "var(--blue-3)");
+      sc.append("path").attr("d", "M0,232Q120,176 250,214T500,196T720,226V380H0Z").style("fill", "var(--grey-5)"); d3.range(9).forEach(function (j) { var x = 20 + j * 21 + (j > 4 ? 420 : 0), h = 20 + rnd() * 26, y = 212 + (j > 4 ? -4 : 0); sc.append("rect").attr("x", x).attr("y", y - h).attr("width", 19).attr("height", h + 14).style("fill", "var(--grey-4)"); sc.append("rect").attr("x", x + 6).attr("y", y - h + 7).attr("width", 5).attr("height", 7).style("fill", "var(--blue-5)"); });
+      // palme
+      [58, 662].forEach(function (x) { sc.append("path").attr("d", "M" + x + ",268q6,-46 -2,-84").style("fill", "none").style("stroke", "var(--grey-2)").style("stroke-width", 6); d3.range(7).forEach(function (j) { var a = -Math.PI * j / 6; sc.append("path").attr("d", "M" + (x - 2) + ",184q" + Math.cos(a) * 22 + "," + (Math.sin(a) * 22 - 10) + " " + Math.cos(a) * 44 + "," + (Math.sin(a) * 24 + 12)).style("fill", "none").style("stroke", "var(--grey-2)").style("stroke-width", 5); }); });
+      // capanna
+      sc.append("path").attr("d", "M282,262V176M438,262V176M262,188L360,116L458,188").style("fill", "none").style("stroke", "var(--grey-1)").style("stroke-width", 9); sc.append("path").attr("d", "M282,262V182L360,126L438,182V262Z").style("fill", "var(--blue-5)").style("opacity", .7);
+      sc.append("path").attr("d", "M336,240H384L374,262H346ZM340,240L332,268M380,240L388,268").style("fill", "var(--grey-3)").style("stroke", "var(--grey-1)").style("stroke-width", 3); sc.append("ellipse").attr("cx", 360).attr("cy", 236).attr("rx", 17).attr("ry", 7).style("fill", "var(--bg)"); sc.append("circle").attr("cx", 349).attr("cy", 233).attr("r", 6).style("fill", "var(--red-4)");
+      parts.star = sc.append("g").attr("transform", "translate(360,78)").append("path").attr("d", "M0,-36L6,-7L25,-15L10,0L25,15L6,7L0,36L-6,7L-25,15L-10,0L-25,-15L-6,-7Z").style("fill", "var(--red)");
+      sc.append("path").attr("d", "M0,268Q360,246 720,268V380H0Z").style("fill", "var(--grey-5)");
+      var P = [[310, 300], [410, 300], [262, 310], [458, 310], [214, 304], [506, 304], [166, 312], [554, 312], [118, 306], [602, 306]]; d3.range(20).forEach(function (j) { P.push([j % 2 ? 360 + 34 * (j + 1) / 1.13 : 360 - 34 * j / 1.13, 360 - (j % 4 < 2 ? 0 : 9)]); });
+      fig = sc.append("g").selectAll("g").data(d3.range(29).map(function (k) { return { k: k, x: P[k][0], y: P[k][1], s: k < 10 ? .92 : 1.12 }; })).join("g").attr("transform", function (f) { return "translate(" + f.x + "," + f.y + ") scale(" + f.s + ")"; });
+      fig.each(function (f) { var g = d3.select(this).append("g").attr("class", "b"), t = f.k % 5, c = "var(--blue-" + (1 + f.k % 3) + ")"; g.append("path").attr("d", "M-11,12Q-12,-14 0,-18Q12,-14 11,12Z").style("fill", c).style("stroke", "var(--bg)"); g.append("circle").attr("cy", -23).attr("r", 6.5).style("fill", "var(--grey-4)"); g.append("path").attr("d", t % 2 ? "M-8,-22Q0,-37 8,-22L9,-12L5,-24Q0,-28 -5,-24L-9,-12Z" : "M-8,-25Q0,-36 8,-25Z").style("fill", c); if (t === 0) g.append("path").attr("d", "M14,12V-26q0,-8 -7,-7").style("fill", "none").style("stroke", "var(--ink)").style("stroke-width", 2.5); if (t === 2) g.append("path").attr("d", "M-7,-6h14v8h-14zM0,-6v8").style("fill", "var(--bg)").style("stroke", "var(--ink)"); if (t === 3) { g.append("ellipse").attr("cx", 1).attr("cy", -5).attr("rx", 9).attr("ry", 5).style("fill", "var(--bg)").style("stroke", "var(--ink)"); g.append("circle").attr("cx", 10).attr("cy", -8).attr("r", 3.5).style("fill", "var(--ink)"); } });
+      parts.b = sc.selectAll(".b"); paint(); if (ph === "play" && first) { first = false; setTimeout(play, 1200); }
+    });
+    if (!R.reduced) d3.timer(function (e) { if (!parts.star) return; parts.star.attr("transform", "scale(" + (1 + .09 * Math.sin(e / 500)) + ")"); parts.st.style("opacity", function (d) { return .3 + .7 * Math.abs(Math.sin(e / 900 + d[3])); }); parts.b.attr("transform", function (f) { return "translate(0," + -Math.abs(Math.sin(e / 420 + f.k)) * 2.2 + ")"; }); });
+  }).catch(function (e) { R.fail("#cr", e); });
+})();
+</script>
+</body>
+</html>

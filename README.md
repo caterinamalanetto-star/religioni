@@ -12,6 +12,9 @@
 - **Il rosone del tuo Paese**: https://caterinamalanetto-star.github.io/religioni/rosone/
 - **La mappa da ascoltare**: https://caterinamalanetto-star.github.io/religioni/rintocchi/
 - **Il filo che lega un fronte, due Natali e un'urna**: https://caterinamalanetto-star.github.io/religioni/racconto/
+- **Due Natali, la stessa tavola**: https://caterinamalanetto-star.github.io/religioni/tavole/
+- **La lista che ha attraversato la guerra**: https://caterinamalanetto-star.github.io/religioni/lista/
+- **Il presepe che si dirada**: https://caterinamalanetto-star.github.io/religioni/presepe/
 
 Fonti: Reuters (14/12/2026); Pew Research Center, Restrictions on religion (giugno 2026), rapporto e appendici A e B; Pew Research Center, Spring 2024 Global Attitudes Survey, topline (28/8/2024); Ufficio centrale di statistica di Israele (via materiale Fara). Confini: Natural Earth (world-atlas), con la Crimea separata dalla Russia e attribuita all'Ucraina.
 

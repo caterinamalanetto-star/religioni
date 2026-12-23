@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La lista che ha attraversato la guerra – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; align-items: center; }
+  .btns button, .btns select { font: 500 13px/1.2 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 999px; padding: 9px 13px; cursor: pointer; }
+  .btns button[aria-pressed="true"], .btns button.main { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  svg { display: block; overflow: visible; }
+  #mp { margin-top: 14px; } #ppl { margin-top: 10px; }
+  .hd { display: flex; align-items: baseline; gap: 12px; margin: 14px 0 0; min-height: 96px; } .hd b { font-size: clamp(34px, 8vw, 50px); letter-spacing: -.03em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; } .hd small { font-size: 15px; font-weight: 600; letter-spacing: 0; } .hd p { font-size: 15px; line-height: 1.45; margin: 0; }
+  .dt { font-family: var(--serif); font-size: 24px; font-weight: 700; margin: 14px 0 0; }
+  .pt { font-size: 12px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; } .src { font-size: 12px; color: var(--ink-2); margin: 6px 0 0; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">La lista che ha attraversato la guerra</h1>
+    <p class="r-sub">Dai nomi affidati al Papa ai prigionieri tornati a casa. Segui la busta</p>
+  </header>
+  <div class="btns" id="ctl"></div>
+  <p class="dt" id="dt"></p>
+  <div class="hd"><b id="n"></b><p id="tx"></p></div>
+  <p class="src" id="src"></p>
+  <div id="mp"></div>
+  <div id="ppl"></div>
+  <p class="r-note" id="nota"></p>
+  <footer class="r-foot"><span>Fonte: La Difesa del Popolo, Sky TG24, LaPresse, Vatican News, 2026. Confini: Natural Earth</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function () {
+  "use strict";
+  var R = Radar, f0 = function (v) { return R.fmt(v, 0); };
+
+  Promise.all([R.loadCSV("../data/lista-prigionieri.csv"), d3.json("../data/countries-110m.json")]).then(function (z) {
+    var S = z[0].map(function (r) { return { d: r["Data"], t: r["Titolo"], n: R.num(r["Numero"]), pre: r["Prefisso"], tx: r["Testo"], f: r["Fonte"] }; }), F = topojson.feature(z[1], z[1].objects.countries).features, cur = 0, map = null, ppl = null, t0 = 0, auto = !R.reduced;
+    d3.select("#nota").text("Ogni figura vale dieci persone. Il percorso della busta è simbolico, da Kiev a Roma e ritorno. Le fonti non dicono quanti nomi della lista fossero tra i prigionieri di ciascuno scambio. Il legame tra la mediazione del Papa e i rilasci è riferito da Shevchuk.");
+    d3.select("#ctl").selectAll("button").data(S).join("button").attr("type", "button").text(function (d, i) { return (i + 1) + ". " + d.t; }).on("click", function (e, d) { auto = false; go(S.indexOf(d)); });
+    function go(i) {
+      cur = i; t0 = performance.now(); var s = S[i]; d3.selectAll("#ctl button").attr("aria-pressed", function (d, k) { return k === i; }); d3.select("#dt").text(s.d); d3.select("#n").html((s.pre ? "<small>" + s.pre + " </small>" : "") + f0(s.n)); d3.select("#tx").text(s.tx); d3.select("#src").text(s.f);
+      if (ppl) { var m = Math.round(s.n / 10); ppl.interrupt().transition().duration(R.reduced ? 0 : 300).delay(function (d) { return R.reduced ? 0 : d * 9; }).style("opacity", function (d) { return d < m ? 1 : .13; }).style("fill", i === 0 ? "var(--grey-3)" : "var(--blue-2)"); }
+      R.scheduleHeight();
+    }
+    function anim() {
+      if (!map) return; var t = R.reduced ? 1 : Math.min(1, (performance.now() - t0) / 2600), e = d3.easeCubicInOut(t), back = cur > 0, q = back ? 1 - e : e, L = map.L, p = map.arc.getPointAtLength(L * q), p2 = map.arc.getPointAtLength(L * Math.min(1, q + .01)), p1 = map.arc.getPointAtLength(L * Math.max(0, q - .01));
+      map.env.attr("transform", "translate(" + p.x + "," + (p.y + (R.reduced ? 0 : Math.sin(performance.now() / 300) * 2)) + ") rotate(" + Math.atan2(p2.y - p1.y, p2.x - p1.x) * 57.3 * .25 + ")"); map.draw.attr("stroke-dasharray", back ? "none" : L * e + " " + L);
+      if (auto && t >= 1 && performance.now() - t0 > 6500) { if (cur < S.length - 1) go(cur + 1); else auto = false; }
+    }
+    R.responsive("#mp", function (W, ph) {
+      d3.select("#mp").select("svg").remove(); var H = W < 520 ? 210 : 330, s = d3.select("#mp").append("svg").attr("width", W).attr("height", H).style("overflow", "hidden").attr("role", "img").attr("aria-label", "Mappa con il percorso simbolico della lista da Kiev a Roma e ritorno"), pr = d3.geoConicConformal().rotate([-22, 0]).parallels([40, 55]).fitExtent([[W * .1, H * .22], [W * .88, H * .84]], { type: "MultiPoint", coordinates: [[12.5, 41.9], [30.5, 50.4], [38, 47]] }), pa = d3.geoPath(pr);
+      s.selectAll("path").data(F).join("path").attr("d", pa).style("fill", function (f) { var n = f.properties.name; return n === "Ukraine" || n === "Crimea" ? "var(--blue-5)" : n === "Russia" ? "var(--red-5)" : "var(--grey-5)"; }).style("stroke", "var(--bg)");
+      var a = pr([30.5, 50.4]), b = pr([12.5, 41.9]), d = "M" + a + "Q" + ((a[0] + b[0]) / 2 - W * .03) + "," + (Math.min(a[1], b[1]) - H * .2) + " " + b; s.append("path").attr("d", d).style("fill", "none").style("stroke", "var(--grey-3)").style("stroke-dasharray", "2 5"); var dr = s.append("path").attr("d", d).style("fill", "none").style("stroke", "var(--red)").style("stroke-width", 2.5);
+      [[a, "Kiev", "start"], [b, "Roma", "end"]].forEach(function (c) { s.append("circle").attr("cx", c[0][0]).attr("cy", c[0][1]).attr("r", 5).style("fill", "var(--ink)"); s.append("text").attr("class", "pt").attr("x", c[0][0] + (c[2] === "start" ? 10 : 0)).attr("y", c[0][1] + (c[2] === "start" ? 5 : 32)).attr("text-anchor", c[2] === "start" ? "start" : "middle").text(c[1]); });
+      var g = s.append("g"); g.append("rect").attr("x", -23).attr("y", -15).attr("width", 46).attr("height", 30).attr("rx", 3).style("fill", "var(--bg)").style("stroke", "var(--ink)").style("stroke-width", 2.5); g.append("path").attr("d", "M-22,-13L0,4L22,-13").style("fill", "none").style("stroke", "var(--ink)").style("stroke-width", 2.5); g.append("circle").attr("cy", 4).attr("r", 5).style("fill", "var(--red)");
+      map = { arc: dr.node(), L: dr.node().getTotalLength(), draw: dr, env: g };
+      d3.select("#ppl").select("svg").remove(); var co = W < 520 ? 20 : 25, c = W / co, v = d3.select("#ppl").append("svg").attr("width", W).attr("height", Math.ceil(100 / co) * c * 1.25).attr("aria-hidden", "true"); ppl = v.selectAll("path").data(d3.range(100)).join("path").attr("d", "M0,-19a4.6,4.6 0 1,0 .01,0ZM-7,-7Q0,-11 7,-7L5,6H3L2,18H-2L-3,6H-5Z").attr("transform", function (i) { return "translate(" + (i % co + .5) * c + "," + (Math.floor(i / co) + .55) * c * 1.25 + ") scale(" + Math.min(1, c / 22) * .82 + ")"; }).style("opacity", .13);
+      if (R.reduced) auto = false; go(cur); if (R.reduced) anim();
+    });
+    if (!R.reduced) d3.timer(anim); else d3.select("#ctl").on("click", anim);
+  }).catch(function (e) { R.fail("#mp", e); });
+})();
+</script>
+</body>
+</html>
