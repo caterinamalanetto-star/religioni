@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le religioni prese di mira, Paese per Paese – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&family=Noto+Sans+Devanagari:wght@700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  .ctl { margin: 22px 0 0; }
+  .ctl-row { display: flex; align-items: center; gap: 12px; }
+  .yr { font-size: 30px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; min-width: 72px; }
+  input[type=range] { flex: 1; accent-color: var(--ink); height: 28px; cursor: pointer; margin: 0; }
+  .play { font: 500 13px/1 var(--sans); color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 8px 12px; cursor: pointer; white-space: nowrap; }
+  .play:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 14px; margin: 22px 0 0; position: relative; }
+  @media (max-width: 519px) { #grid { grid-template-columns: repeat(2, 1fr); } }
+  .tile svg { display: block; overflow: visible; margin: 0 auto; }
+  .t-name { font-size: 13px; font-weight: 600; text-align: center; margin: 6px 0 0; }
+  .t-val { font-size: 26px; font-weight: 700; text-align: center; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .t-val small { font-size: 12px; font-weight: 400; color: var(--ink-2); letter-spacing: 0; }
+  .t-d { font-size: 12px; text-align: center; color: var(--ink-2); min-height: 16px; font-variant-numeric: tabular-nums; }
+  .t-d.up { color: var(--red); font-weight: 600; }
+  .tile.hot .t-name, .tile.hot .t-val { color: var(--red); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub">Numero di Paesi, su 198, in cui i fedeli di ciascun gruppo hanno subito vessazioni da parte di governi o di gruppi sociali. Ogni simbolo si riempie in proporzione</p>
+  </header>
+
+  <div class="ctl">
+    <div class="ctl-row">
+      <span class="yr" id="yr">2023</span>
+      <input type="range" id="slider" min="0" step="1" aria-label="Anno">
+      <button type="button" class="play" id="play">▶ Play</button>
+    </div>
+  </div>
+  <div id="grid"></div>
+
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Pew Research Center, Restrictions on religion, giugno 2026</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var R = Radar, f0 = function (v) { return R.fmt(v, 0); };
+  var TOT = 198, S = 100;
+
+  // ---------- simboli (in un riquadro 100 x 100) ----------
+  function star(cx, cy, n, r1, r2, rot) {
+    var p = []; for (var k = 0; k < n * 2; k++) { var r = k % 2 ? r2 : r1, a = (rot || -Math.PI / 2) + k * Math.PI / n; p.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+    return "M" + p.map(function (q) { return q[0].toFixed(2) + "," + q[1].toFixed(2); }).join("L") + "Z";
+  }
+  function circ(cx, cy, r) { return "M" + (cx - r) + "," + cy + "a" + r + "," + r + " 0 1,0 " + (2 * r) + ",0a" + r + "," + r + " 0 1,0 " + (-2 * r) + ",0Z"; }
+  function crescent(c1x, c1y, r1, c2x, c2y, r2) {
+    var dx = c2x - c1x, dy = c2y - c1y, d = Math.hypot(dx, dy);
+    var a = (r1 * r1 - r2 * r2 + d * d) / (2 * d), h = Math.sqrt(r1 * r1 - a * a);
+    var mx = c1x + a * dx / d, my = c1y + a * dy / d;
+    var p1 = [mx + h * dy / d, my - h * dx / d], p2 = [mx - h * dy / d, my + h * dx / d];
+    return "M" + p1 + "A" + r1 + "," + r1 + " 0 1,0 " + p2 + "A" + r2 + "," + r2 + " 0 0,1 " + p1 + "Z";
+  }
+  var SYM = {
+    "Cristiani": function (g) { g.append("path").attr("d", "M43,8H57V30H79V44H57V92H43V44H21V30H43Z"); },
+    "Musulmani": function (g) { g.append("path").attr("d", crescent(44, 50, 36, 58, 46, 30)); g.append("path").attr("d", star(74, 47, 5, 13, 5.2)); },
+    "Ebrei": function (g) { g.append("path").attr("d", "M50,8L88,72H12Z"); g.append("path").attr("d", "M50,92L12,28H88Z"); },
+    "Indù": function (g) { g.append("text").attr("x", 50).attr("y", 80).attr("text-anchor", "middle").style("font", "700 82px 'Noto Sans Devanagari', sans-serif").text("\u0950"); },
+    "Buddisti": function (g) {
+      g.append("path").attr("d", circ(50, 50, 40) + circ(50, 50, 31)).attr("clip-rule", "evenodd").attr("fill-rule", "evenodd");
+      g.append("path").attr("d", circ(50, 50, 9));
+      for (var k = 0; k < 8; k++) { var a = k * Math.PI / 4; g.append("path").attr("d", "M" + (50 - 2.5) + ",50V12h5V50Z").attr("transform", "rotate(" + (k * 45) + ",50,50)"); g.append("path").attr("d", circ(50 + Math.sin(a) * 44, 50 - Math.cos(a) * 44, 5)); }
+    },
+    "Altre religioni": function (g) { g.append("path").attr("d", star(50, 50, 9, 44, 26)); },
+    "Religioni popolari": function (g) { g.append("path").attr("d", circ(50, 50, 20)); for (var k = 0; k < 12; k++) g.append("path").attr("d", "M47,26L50,6L53,26Z").attr("transform", "rotate(" + (k * 30) + ",50,50)"); },
+    "Senza religione": function (g) { g.append("path").attr("d", circ(50, 50, 40) + circ(50, 50, 28)).attr("clip-rule", "evenodd").attr("fill-rule", "evenodd"); }
+  };
+
+  R.loadCSV("../data/gruppi-vessati-pew.csv").then(function (rows) {
+    var YEARS = Object.keys(rows[0]).filter(function (k) { return /^\d{4}$/.test(k); }).map(Number).sort();
+    var G = rows.map(function (r) { return { n: r["Gruppo"], v: YEARS.map(function (y) { var x = r[String(y)]; return x === "" || x == null ? null : R.num(x); }) }; });
+    var last = YEARS.length - 1, first = 0;
+    var ebr = G.find(function (g) { return g.n === "Ebrei"; });
+    var ratio = ebr.v[last] / ebr.v[first];
+    var ratioTxt = ratio >= 1.85 && ratio < 2 ? "quasi il doppio" : ratio >= 2 ? "più del doppio" : "il " + R.pct(ratio - 1, 0) + " in più";
+    d3.select("#title").text("Gli ebrei presi di mira in " + f0(ebr.v[last]) + " Paesi, " + ratioTxt + " del " + YEARS[first]);
+    var cri = G.find(function (g) { return g.n === "Cristiani"; }), mus = G.find(function (g) { return g.n === "Musulmani"; });
+    d3.select("#nota").text("Nel " + YEARS[last] + " i cristiani sono stati vessati in " + f0(cri.v[last]) + " Paesi e i musulmani in " + f0(mus.v[last]) + ", i due gruppi religiosi più numerosi al mondo. Gli ebrei, meno dell'1% della popolazione mondiale, sono passati da " + f0(ebr.v[last - 1]) + " a " + f0(ebr.v[last]) + " Paesi in un anno, anche per le dichiarazioni antisemite seguite al 7 ottobre. Il conteggio indica in quanti Paesi è stato segnalato almeno un episodio, non la gravità delle vessazioni. Per gli anni dal 2008 al 2013 il dato non è disponibile in questa serie. Altre religioni comprende sikh, bahá'í, zoroastriani e nuovi movimenti religiosi. Religioni popolari comprende le religioni tradizionali africane, cinesi, dei nativi americani e degli aborigeni australiani.");
+
+    var slider = document.getElementById("slider");
+    slider.max = last; slider.value = last;
+    var idx = last, tiles, timer = null, waveT = 0;
+
+    var grid = d3.select("#grid");
+    tiles = grid.selectAll("div.tile").data(G).join("div").attr("class", function (g) { return "tile" + (g.n === "Ebrei" ? " hot" : ""); });
+    tiles.each(function (g, i) {
+      var t = d3.select(this), sz = 96;
+      var svg = t.append("svg").attr("viewBox", "-6 -6 " + (S + 12) + " " + (S + 12)).attr("width", sz).attr("height", sz).attr("role", "img");
+      var id = "c" + i;
+      var cp = svg.append("defs").append("clipPath").attr("id", id);
+      SYM[g.n](cp);
+      var back = svg.append("g").style("fill", "var(--grey-5)"); SYM[g.n](back);
+      g.liq = svg.append("path").attr("clip-path", "url(#" + id + ")").style("fill", g.n === "Ebrei" ? "var(--red)" : "var(--blue-2)");
+      g.svg = svg;
+      t.append("div").attr("class", "t-name").text(g.n);
+      g.val = t.append("div").attr("class", "t-val");
+      g.d = t.append("div").attr("class", "t-d");
+      g.level = 0; g.target = 0;
+      // sparkline
+      var sw = 110, sh = 26;
+      var sp = t.append("svg").attr("width", sw).attr("height", sh + 6).style("margin-top", "4px");
+      var x = d3.scaleLinear().domain([YEARS[0], YEARS[last]]).range([3, sw - 3]);
+      var y = d3.scaleLinear().domain([0, 170]).range([sh, 2]);
+      var pts = YEARS.map(function (yy, k) { return g.v[k] == null ? null : [x(yy), y(g.v[k])]; });
+      var a = pts.filter(Boolean);
+      var k14 = YEARS.indexOf(2014);
+      if (pts[0]) sp.append("line").attr("x1", pts[0][0]).attr("y1", pts[0][1]).attr("x2", pts[k14][0]).attr("y2", pts[k14][1]).style("stroke", "var(--grey-4)").style("stroke-dasharray", "2 2");
+      sp.append("path").attr("d", d3.line().curve(d3.curveMonotoneX)(pts.slice(k14).filter(Boolean))).style("fill", "none").style("stroke", g.n === "Ebrei" ? "var(--red)" : "var(--blue-2)").style("stroke-width", 1.5);
+      g.dot = sp.append("circle").attr("r", 3).style("fill", "var(--ink)");
+      g.sx = x; g.sy = y;
+    });
+
+    function set(i) {
+      idx = i; slider.value = i;
+      d3.select("#yr").text(YEARS[i]);
+      G.forEach(function (g) {
+        var v = g.v[i];
+        g.target = v == null ? 0 : v / TOT;
+        g.val.html(v == null ? "n.d." : f0(v) + " <small>Paesi</small>");
+        var prev = i > 0 ? g.v[i - 1] : null;
+        if (v != null && prev != null) { var dd = v - prev; g.d.attr("class", "t-d" + (dd > 0 && g.n === "Ebrei" ? " up" : "")).text((dd > 0 ? "+" : dd < 0 ? "−" : "±") + f0(Math.abs(dd)) + " sul " + YEARS[i - 1]); }
+        else g.d.attr("class", "t-d").text(i === 0 ? "primo anno della serie" : "");
+        if (v == null) g.dot.style("opacity", 0); else g.dot.style("opacity", 1).attr("cx", g.sx(YEARS[i])).attr("cy", g.sy(v));
+        g.svg.attr("aria-label", g.n + ": vessazioni in " + (v == null ? "n.d." : f0(v)) + " Paesi su " + TOT + " nel " + YEARS[i]);
+      });
+    }
+    function draw() {
+      G.forEach(function (g, gi) {
+        g.level += (g.target - g.level) * (R.reduced ? 1 : 0.08);
+        var top = S - g.level * S, amp = R.reduced ? 0 : 2.4, ph = waveT / 420 + gi;
+        var p = "M-6," + (S + 6);
+        for (var xx = -6; xx <= S + 6; xx += 4) p += "L" + xx + "," + (top + Math.sin(xx / 11 + ph) * amp).toFixed(2);
+        p += "L" + (S + 6) + "," + (S + 6) + "Z";
+        g.liq.attr("d", p);
+      });
+    }
+    d3.timer(function (el) { waveT = el; draw(); });
+
+    slider.addEventListener("input", function () { stop(); set(+slider.value); });
+    function stop() { if (timer) { timer.stop(); timer = null; d3.select("#play").text("▶ Play"); } }
+    function play() {
+      if (timer) { stop(); return; }
+      var i = idx >= last ? 0 : idx; set(i);
+      d3.select("#play").text("■ Ferma");
+      timer = d3.interval(function () { i++; if (i > last) { stop(); return; } set(i); }, R.reduced ? 300 : 1100);
+    }
+    d3.select("#play").on("click", play);
+
+    set(last);
+    G.forEach(function (g) { g.level = 0; });
+    R.onFirstView ? R.onFirstView(grid.node(), function () { if (!R.reduced) setTimeout(play, 400); }) : null;
+    R.scheduleHeight && R.scheduleHeight();
+  }).catch(function (e) { R.fail("#grid", e); });
+})();
+</script>
+</body>
+</html>

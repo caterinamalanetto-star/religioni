@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perché ci sono due Natali – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  .steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
+  .steps button { font: 500 13px/1.2 var(--sans); color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+  .steps button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .steps button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .cap { font-size: 15px; line-height: 1.45; margin: 16px 0 0; min-height: 44px; }
+  #strip svg { display: block; overflow: visible; }
+  .tape-t { font-size: 12px; font-weight: 700; fill: var(--ink); }
+  .tape-s { font-size: 11px; fill: var(--ink-2); }
+  .dn { font-size: 13px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .dm { font-size: 9px; fill: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
+  .lk { font-size: 12px; font-weight: 700; fill: var(--red); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+  .tr { font-size: 11px; font-weight: 600; fill: var(--blue); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub">Come il 25 dicembre di due calendari diversi diventa due Natali, e perché le tregue tra Russia e Ucraina sono tre</p>
+  </header>
+
+  <div class="steps" id="steps" role="group" aria-label="Passaggi"></div>
+  <p class="cap" id="cap"></p>
+  <div id="strip"></div>
+
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Reuters, 14 dicembre 2026, per le date delle tregue</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var R = Radar;
+  var MS = ["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
+  var ML = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+  function pd(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function lab(d) { return d.getDate() + " " + ML[d.getMonth()]; }
+
+  Promise.all([R.loadCSV("../data/tregue-natale-2026.csv"), R.loadCSV("../data/calendari.csv")]).then(function (res) {
+    var T = res[0].map(function (r) { return { n: +r["Tregua"], a: pd(r["Inizio"]), b: pd(r["Fine"]), occ: r["Occasione"] }; });
+    var OFF = R.num(res[1][0]["Valore"]);
+    var g0 = d3.timeDay.offset(T[0].a, -2), g1 = d3.timeDay.offset(T[2].b, 1);
+    var GD = d3.timeDay.range(g0, d3.timeDay.offset(g1, 1));            // giorni gregoriani visibili
+    var JD = d3.timeDay.range(d3.timeDay.offset(g0, -OFF), d3.timeDay.offset(g1, 1)); // date giuliane (per nome) da far scorrere
+    var xmas = new Date(g0.getFullYear(), 11, 25);
+    var orth = d3.timeDay.offset(xmas, OFF);
+
+    d3.select("#title").text("Lo stesso 25 dicembre, " + OFF + " giorni dopo. Perché i Natali sono due");
+    d3.select("#nota").text("Il calendario giuliano, introdotto da Giulio Cesare, è oggi " + OFF + " giorni indietro rispetto a quello gregoriano, adottato in gran parte del mondo dal 1582 in poi. Le Chiese ortodosse che seguono il calendario giuliano, tra cui quella russa, celebrano il Natale il 25 dicembre del loro calendario, che corrisponde al " + lab(orth) + " civile. Le date delle tregue sono quelle annunciate dalla Russia e confermate dall'Ucraina.");
+
+    var STEPS = [
+      { t: "Due calendari", c: "Sopra c'è il calendario civile, il gregoriano, che usano anche le Chiese cattolica e protestanti. Sotto il calendario giuliano. Per un attimo immaginiamoli allineati." },
+      { t: OFF + " giorni di scarto", c: "In realtà il giuliano è indietro di " + OFF + " giorni. Il suo 25 dicembre arriva quando sul calendario civile è il " + lab(orth) + ": è il Natale ortodosso." },
+      { t: "Tre tregue", c: "Le tregue seguono le feste: il Natale occidentale, il Capodanno civile e il Natale ortodosso." }
+    ];
+    var step = 0, timer = null;
+    d3.select("#steps").selectAll("button").data(STEPS).join("button").attr("type", "button").text(function (d, i) { return (i + 1) + ". " + d.t; })
+      .on("click", function (ev, d) { clearTimeout(timer); go(STEPS.indexOf(d), true); });
+
+    var host = document.getElementById("strip"), svg, jg, cw, bands, link, W;
+    function go(i, anim) {
+      step = i;
+      d3.select("#steps").selectAll("button").attr("aria-pressed", function (d, k) { return k === i; });
+      d3.select("#cap").text(STEPS[i].c);
+      if (!svg) return;
+      var dur = anim && !R.reduced ? 1100 : 0;
+      jg.transition().duration(dur).ease(d3.easeCubicInOut).attr("transform", "translate(" + (i === 0 ? -OFF * cw : 0) + ",0)");
+      link.transition().delay(i >= 1 ? dur * 0.8 : 0).duration(dur ? 400 : 0).style("opacity", i >= 1 ? 1 : 0);
+      bands.transition().delay(function (d, k) { return i === 2 ? k * (dur ? 250 : 0) : 0; }).duration(dur ? 500 : 0).style("opacity", i === 2 ? 1 : 0);
+    }
+
+    function starPath(r) { var p = []; for (var k = 0; k < 10; k++) { var rr = k % 2 ? r * .42 : r, a = -Math.PI / 2 + k * Math.PI / 5; p.push([Math.cos(a) * rr, Math.sin(a) * rr]); } return "M" + p.join("L") + "Z"; }
+
+    R.responsive(host, function (Wd, phase) {
+      W = Wd; d3.select(host).select("svg").remove();
+      cw = W / GD.length; var narrow = cw < 30;
+      var th = 46, yTop = 54, gap = 74, yBot = yTop + th + gap, H = yBot + th + 58;
+      svg = d3.select(host).append("svg").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Il 25 dicembre del calendario giuliano corrisponde al " + lab(orth) + " del calendario gregoriano. Tregue: " + T.map(function (t) { return t.occ + " dal " + lab(t.a) + " al " + lab(t.b); }).join(", "));
+      var defs = svg.append("defs");
+      defs.append("clipPath").attr("id", "clipJ").append("rect").attr("x", 0).attr("y", yBot - 30).attr("width", W).attr("height", th + 60);
+
+      svg.append("text").attr("class", "tape-t").attr("x", 0).attr("y", yTop - 38).text("Calendario gregoriano");
+      svg.append("text").attr("class", "tape-s").attr("x", 0).attr("y", yTop - 24).text("Calendario civile, Chiese cattolica e protestanti");
+      svg.append("text").attr("class", "tape-t").attr("x", 0).attr("y", yBot + th + 22).text("Calendario giuliano");
+      svg.append("text").attr("class", "tape-s").attr("x", 0).attr("y", yBot + th + 36).text("Chiese ortodosse che lo seguono, tra cui quella russa");
+
+      // bande tregue (sopra)
+      bands = svg.append("g").selectAll("g").data(T).join("g").style("opacity", 0);
+      bands.each(function (t) {
+        var i0 = GD.findIndex(function (d) { return +d === +t.a; }), i1 = GD.findIndex(function (d) { return +d === +t.b; });
+        var g = d3.select(this);
+        g.append("rect").attr("x", i0 * cw + 1).attr("y", yTop - 4).attr("width", (i1 - i0) * cw - 2).attr("height", th + 8).attr("rx", 4).style("fill", "var(--blue-5)");
+        g.append("text").attr("class", "tr").attr("x", i0 * cw + 3).attr("y", yTop + th + 18).text("Tregua " + t.n);
+      });
+
+      // nastro gregoriano
+      var top = svg.append("g").attr("transform", "translate(0," + yTop + ")");
+      var gc = top.selectAll("g").data(GD).join("g").attr("transform", function (d, i) { return "translate(" + i * cw + ",0)"; });
+      gc.append("rect").attr("x", 1).attr("width", cw - 2).attr("height", th).attr("rx", 3).style("fill", "none").style("stroke", "var(--rule)").style("stroke-width", narrow ? 0.6 : 1);
+      gc.append("text").attr("class", "dn").style("font-size", narrow ? "11px" : null).attr("x", cw / 2).attr("y", 22).attr("text-anchor", "middle").text(function (d) { return d.getDate(); });
+      gc.append("text").attr("class", "dm").attr("x", cw / 2).attr("y", 36).attr("text-anchor", "middle").text(function (d, i) { return !narrow || i === 0 || d.getDate() === 1 ? MS[d.getMonth()] : ""; });
+      var ix = GD.findIndex(function (d) { return +d === +xmas; }), io = GD.findIndex(function (d) { return +d === +orth; });
+      top.append("path").attr("class", "star").attr("d", starPath(8)).attr("transform", "translate(" + (ix + .5) * cw + ",-6)").style("fill", "var(--blue-2)");
+      top.append("path").attr("class", "star2").attr("d", starPath(8)).attr("transform", "translate(" + (io + .5) * cw + ",-6)").style("fill", "var(--red)");
+
+      // nastro giuliano (scorre)
+      var jw = svg.append("g").attr("clip-path", "url(#clipJ)");
+      jg = jw.append("g").attr("transform", "translate(" + (-OFF * cw) + ",0)");
+      var jc = jg.selectAll("g").data(JD).join("g").attr("transform", function (d, i) { return "translate(" + i * cw + "," + yBot + ")"; });
+      jc.append("rect").attr("x", 1).attr("width", cw - 2).attr("height", th).attr("rx", 3).style("fill", "var(--grey-5)").style("opacity", .5);
+      jc.append("text").attr("class", "dn").style("font-size", narrow ? "11px" : null).attr("x", cw / 2).attr("y", 22).attr("text-anchor", "middle").text(function (d) { return d.getDate(); });
+      jc.append("text").attr("class", "dm").attr("x", cw / 2).attr("y", 36).attr("text-anchor", "middle").text(function (d) { return !narrow || d.getDate() === 1 || d.getDate() === 25 || d.getDate() === 9 ? MS[d.getMonth()] : ""; });
+      var jx = JD.findIndex(function (d) { return +d === +xmas; });
+      jg.append("path").attr("d", starPath(8)).attr("transform", "translate(" + (jx + .5) * cw + "," + (yBot + th + 2) + ")").style("fill", "var(--red)");
+
+      // collegamento 25 dic giuliano -> 7 gen gregoriano
+      link = svg.append("g").style("opacity", 0);
+      var lx = (io + .5) * cw;
+      link.append("line").attr("x1", lx).attr("x2", lx).attr("y1", yTop + th + 4).attr("y2", yBot - 4).style("stroke", "var(--red)").style("stroke-width", 1.5).style("stroke-dasharray", "4 3");
+      var lt = link.append("text").attr("class", "lk").attr("y", yTop + th + gap / 2 + 4).text("25 dicembre giuliano = " + lab(orth));
+      lt.attr("x", lx - 6).attr("text-anchor", "end");
+
+      go(step, false);
+      if (phase === "play" && !R.reduced) {
+        go(0, false);
+        timer = setTimeout(function () { go(1, true); timer = setTimeout(function () { go(2, true); }, 2600); }, 1400);
+      }
+    });
+    if (!R.reduced) d3.timer(function (el) {
+      if (!svg) return;
+      var s = 1 + .12 * Math.sin(el / 300);
+      svg.selectAll(".star,.star2").attr("transform", function () { return this.getAttribute("transform").replace(/ scale\([^)]*\)/, "") + " scale(" + s.toFixed(3) + ")"; });
+    });
+  }).catch(function (e) { R.fail("#strip", e); });
+})();
+</script>
+</body>
+</html>

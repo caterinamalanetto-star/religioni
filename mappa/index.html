@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La mappa delle tensioni religiose nel mondo – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  #map { position: relative; margin-top: 12px; }
+  #map svg { display: block; overflow: visible; touch-action: manipulation; }
+  .tog { display: flex; gap: 0; margin: 20px 0 0; border: 1px solid var(--rule); border-radius: 999px; width: fit-content; padding: 3px; }
+  .tog button { font: 600 13px/1 var(--sans); color: var(--ink-2); background: none; border: 0; border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+  .tog button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .tog button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .country { stroke: var(--bg); stroke-width: .5; cursor: pointer; transition: fill .6s ease; }
+  .country.nd { fill: var(--grey-5); cursor: default; }
+  .ring { fill: none; stroke: var(--red); pointer-events: none; }
+  .pin { font-size: 12px; font-weight: 700; fill: var(--red); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin: 10px 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 18px 0 0; }
+  .card { border-top: 2px solid var(--ink); padding: 8px 0 0; }
+  .card b { display: block; font-size: 26px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .card span { font-size: 12px; color: var(--ink-2); line-height: 1.35; display: block; }
+  .card.red { border-color: var(--red); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub">Livello delle ostilità sociali e delle restrizioni dei governi legate alla religione nel 2023, secondo le fasce del Pew Research Center. Tocca un Paese</p>
+  </header>
+
+  <div class="tog" id="tog" role="group" aria-label="Scegli l'indice"></div>
+  <div id="map"></div>
+  <div class="legend" id="legend"></div>
+  <div class="cards" id="cards"></div>
+
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Pew Research Center, Restrictions on religion, giugno 2026, appendici A e B. Confini: Natural Earth</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var R = Radar, f0 = function (v) { return R.fmt(v, 0); };
+  var LV = ["Molto alto", "Alto", "Moderato", "Basso"];
+  var COL = { "Molto alto": "var(--red-2)", "Alto": "var(--red-4)", "Moderato": "var(--grey-4)", "Basso": "var(--grey-5)" };
+  var IDX = [
+    { k: "s", col: "Ostilita sociali", lab: "Ostilità sociali", long: "ostilità sociali (violenze e vessazioni da parte di gruppi e cittadini)" },
+    { k: "g", col: "Restrizioni dei governi", lab: "Restrizioni dei governi", long: "restrizioni dei governi (leggi, divieti, controlli)" }
+  ];
+  var ALIAS = { "Somaliland": "Somalia", "N. Cyprus": "Cyprus" };
+
+  Promise.all([R.loadCSV("../data/indici-pew-2023.csv"), d3.json("../data/countries-110m.json")]).then(function (res) {
+    var rows = res[0], topo = res[1];
+    var byMap = {}, D = rows.map(function (r) { var d = { p: r["Paese"], s: r["Ostilita sociali"], g: r["Restrizioni dei governi"], m: r["Nome mappa"] }; if (d.m) byMap[d.m] = d; return d; });
+    var feats = topojson.feature(topo, topo.objects.countries).features.filter(function (f) { return f.properties.name !== "Antarctica"; });
+    feats.forEach(function (f) { f.d = byMap[ALIAS[f.properties.name] || f.properties.name] || null; });
+    var cnt = function (k, l) { return D.filter(function (d) { return d[k] === l; }).length; };
+    var it = D.find(function (d) { return d.p === "Italia"; });
+    var nS = cnt("s", "Molto alto") + cnt("s", "Alto");
+    var vhS = D.filter(function (d) { return d.s === "Molto alto"; }).map(function (d) { return d.p; });
+
+    d3.select("#title").text("La mappa delle ostilità religiose. " + nS + " Paesi in rosso, Italia compresa");
+    d3.select("#nota").text("Il Pew assegna a ogni Paese un punteggio da 0 a 10 su due indici distinti e li divide in quattro fasce. Nel 2023 le ostilità sociali sono molto alte in " + vhS.join(", ") + ". Alcuni piccoli Stati non sono visibili alla scala della mappa ma sono inclusi nei conteggi. La Corea del Nord non ha un punteggio per mancanza di informazioni verificabili.");
+
+    var cur = "s", sel = "Italia";
+    d3.select("#tog").selectAll("button").data(IDX).join("button").attr("type", "button").text(function (d) { return d.lab; })
+      .attr("aria-pressed", function (d) { return d.k === cur; })
+      .on("click", function (ev, d) { cur = d.k; d3.select("#tog").selectAll("button").attr("aria-pressed", function (x) { return x.k === cur; }); paint(true); });
+
+    d3.select("#legend").selectAll("span").data(LV).join("span").html(function (l) { return '<i style="background:' + COL[l] + '"></i>' + l; });
+    d3.select("#legend").append("span").html('<i style="background:var(--grey-5);opacity:.5"></i>Non classificato');
+
+    var host = document.getElementById("map"), tip = R.tooltip(host), svg, paths, rings, pin, path;
+    R.dismissOutside(host, tip.hide);
+
+    function cards() {
+      var I = IDX.find(function (x) { return x.k === cur; });
+      var data = [
+        { v: cnt(cur, "Molto alto"), t: "Paesi con " + I.lab.toLowerCase() + " molto alte", red: true },
+        { v: cnt(cur, "Alto"), t: "Paesi in fascia alta" },
+        { v: cnt(cur, "Moderato") + cnt(cur, "Basso"), t: "Paesi con livello moderato o basso" },
+        { v: it[cur], t: "Fascia dell'Italia", txt: true }
+      ];
+      var c = d3.select("#cards").selectAll("div.card").data(data).join("div").attr("class", function (d) { return "card" + (d.red ? " red" : ""); });
+      c.html(function (d) { return "<b>" + (d.txt ? d.v : f0(d.v)) + "</b><span>" + d.t + "</span>"; });
+    }
+
+    function paint(anim) {
+      if (!paths) return;
+      paths.filter(function (f) { return f.d; }).style("fill", function (f) { return COL[f.d[cur]]; });
+      var vh = feats.filter(function (f) { return f.d && f.d[cur] === "Molto alto"; });
+      rings.selectAll("circle").data(vh, function (f) { return f.properties.name; }).join(
+        function (e) { return e.append("circle").attr("class", "ring").attr("r", 0); },
+        function (u) { return u; },
+        function (x) { return x.transition().duration(300).style("opacity", 0).remove(); }
+      ).attr("cx", function (f) { return path.centroid(f)[0]; }).attr("cy", function (f) { return path.centroid(f)[1]; });
+      cards();
+      mark();
+      svg.attr("aria-label", "Mappa delle " + IDX.find(function (x) { return x.k === cur; }).long + ". Molto alto: " + D.filter(function (d) { return d[cur] === "Molto alto"; }).map(function (d) { return d.p; }).join(", ") + ".");
+    }
+    function mark() {
+      var f = feats.find(function (x) { return x.d && x.d.p === sel; });
+      paths.style("stroke", function (x) { return x === f ? "var(--ink)" : "var(--bg)"; }).style("stroke-width", function (x) { return x === f ? 1.6 : 0.5; });
+      if (f) { f3(f); }
+      function f3(f) { var c = path.centroid(f); pin.attr("x", c[0]).attr("y", c[1] - 10).attr("text-anchor", "middle").text(f.d.p); }
+      paths.filter(function (x) { return x === f; }).raise();
+    }
+
+    R.responsive(host, function (W, phase) {
+      d3.select(host).select("svg").remove();
+      var H = Math.round(W * 0.52);
+      var proj = d3.geoEqualEarth().fitExtent([[0, 4], [W, H - 4]], { type: "FeatureCollection", features: feats });
+      path = d3.geoPath(proj);
+      svg = d3.select(host).append("svg").attr("width", W).attr("height", H).attr("role", "img");
+      svg.append("path").attr("d", path({ type: "Sphere" })).style("fill", "none").style("stroke", "var(--rule)");
+      paths = svg.append("g").selectAll("path").data(feats).join("path").attr("class", function (f) { return "country" + (f.d ? "" : " nd"); }).attr("d", path)
+        .on("pointerenter pointerdown", function (ev, f) {
+          if (!f.d) return;
+          var p = d3.pointer(ev, host);
+          tip.show(R.tipHTML({ title: f.d.p, rows: [["Ostilità sociali", f.d.s], ["Restrizioni dei governi", f.d.g]] }), p[0], p[1]);
+        })
+        .on("pointerleave", tip.hide)
+        .on("click", function (ev, f) { if (f.d) { sel = f.d.p; mark(); } });
+      rings = svg.append("g");
+      pin = svg.append("text").attr("class", "pin");
+      if (phase === "pre") { paths.filter(function (f) { return f.d; }).style("fill", "var(--grey-5)"); return; }
+      paint(phase === "play");
+    });
+
+    // impulso sui Paesi in fascia molto alta
+    if (!R.reduced) d3.timer(function (el) {
+      if (!rings) return;
+      var t = (el % 2200) / 2200;
+      rings.selectAll("circle").attr("r", 4 + t * 18).style("opacity", 1 - t).style("stroke-width", 2 * (1 - t) + .5);
+    });
+  }).catch(function (e) { R.fail("#map", e); });
+})();
+</script>
+</body>
+</html>

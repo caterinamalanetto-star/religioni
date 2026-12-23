@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I cristiani in Israele, in cento figure – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  .steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
+  .steps button { font: 500 13px/1.2 var(--sans); color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+  .steps button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .steps button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .head { display: flex; align-items: baseline; gap: 12px; margin: 18px 0 0; min-height: 56px; }
+  .hn { font-size: 40px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hl { font-size: 14px; color: var(--ink-2); line-height: 1.4; }
+  #sky svg, #fig svg, #bars svg { display: block; overflow: visible; }
+  #fig { margin-top: 10px; }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin: 10px 0 0; }
+  .key span { display: inline-flex; align-items: center; gap: 6px; }
+  .key i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .bl { font-size: 13px; fill: var(--ink); }
+  .bv { font-size: 13px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  #bars { margin-top: 16px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub">I cristiani in Israele secondo l'Ufficio centrale di statistica israeliano. Ogni figura vale l'uno per cento</p>
+  </header>
+
+  <div id="sky"></div>
+  <div class="steps" id="steps" role="group" aria-label="Passaggi"></div>
+  <div class="head"><span class="hn" id="hn">&nbsp;</span><span class="hl" id="hl"></span></div>
+  <div id="fig"></div>
+  <div class="key" id="key"></div>
+  <div id="bars"></div>
+
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Ufficio centrale di statistica di Israele, comunicato di Natale 2025, dati riportati in un materiale informativo depositato negli Stati Uniti ai sensi del Fara</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var R = Radar, f0 = function (v) { return R.fmt(v, 0); }, f1 = function (v) { return R.fmt(v, 1); };
+
+  R.loadCSV("../data/cristiani-israele-cbs.csv").then(function (rows) {
+    var V = {}; rows.forEach(function (r) { V[r["Voce"]] = R.num(r["Valore"]); });
+    var N = V["Cristiani in Israele"], SH = V["Quota sulla popolazione (%)"], AR = V["Cristiani arabi sul totale dei cristiani (%)"];
+    var NO = V["Cristiani arabi nel distretto Nord (%)"], HA = V["Cristiani arabi nel distretto di Haifa (%)"];
+    var LOC = ["Nazareth", "Haifa", "Gerusalemme", "Nof HaGalil"].map(function (k) { return { k: k, v: V[k] }; });
+    var two = Math.floor(SH) + (SH % 1 >= .5 ? 1 : 0);
+
+    d3.select("#title").text("In Israele i cristiani sono " + f1(SH) + " su 100. Quasi otto su dieci sono arabi");
+    d3.select("#nota").text("Circa " + f0(N) + " cristiani a dicembre 2025, stima preliminare. Le quote sui cristiani arabi e sulla loro distribuzione si riferiscono alla fine del 2024. L'Ufficio di statistica conta i cristiani arabi nella popolazione araba e quelli non arabi tra gli \u201cebrei e altri\u201d. Il materiale informativo che riporta i dati è filoisraeliano. I dati sono attribuiti all'Ufficio di statistica.");
+
+    var STEPS = [
+      { t: "Su 100 israeliani", n: f1(SH).replace(/,0$/, ""), l: "sono cristiani, circa " + f0(N) + " persone", fill: SH, sub: null },
+      { t: "Su 100 cristiani", n: f1(AR), l: "sono arabi, alla fine del 2024", fill: 100, sub: AR },
+      { t: "Dove vivono", n: f1(NO + HA) + "%", l: "dei cristiani arabi vive nei distretti Nord e di Haifa", fill: 100, sub: AR, bars: true }
+    ];
+    var step = 0, figs, host = document.getElementById("fig");
+    d3.select("#steps").selectAll("button").data(STEPS).join("button").attr("type", "button").text(function (d, i) { return (i + 1) + ". " + d.t; })
+      .on("click", function (ev, d) { go(STEPS.indexOf(d), true); });
+
+    function person(g, s, id) {
+      var d = "M" + (s / 2) + "," + (s * .08) + "a" + (s * .16) + "," + (s * .16) + " 0 1,0 0.01,0Z M" + (s * .2) + "," + (s * .96) + "Q" + (s * .2) + "," + (s * .48) + " " + (s / 2) + "," + (s * .48) + "Q" + (s * .8) + "," + (s * .48) + " " + (s * .8) + "," + (s * .96) + "Z";
+      g.append("clipPath").attr("id", id).append("path").attr("d", d);
+      g.append("path").attr("d", d).attr("class", "bg").style("fill", "var(--grey-5)");
+      g.append("rect").attr("class", "fl").attr("clip-path", "url(#" + id + ")").attr("y", 0).attr("height", s).attr("width", 0);
+    }
+    function go(i, anim) {
+      step = i;
+      var S = STEPS[i];
+      d3.select("#steps").selectAll("button").attr("aria-pressed", function (d, k) { return k === i; });
+      d3.select("#hn").text(S.n); d3.select("#hl").text(S.l);
+      var key = i === 0 ? [["var(--red)", "Cristiani"], ["var(--grey-5)", "Resto della popolazione"]] : [["var(--red)", "Cristiani arabi"], ["var(--blue-4)", "Cristiani non arabi"]];
+      d3.select("#key").selectAll("span").data(key).join("span").html(function (d) { return '<i style="background:' + d[0] + '"></i>' + d[1]; });
+      if (!figs) return;
+      var dur = anim && !R.reduced ? 500 : 0;
+      figs.each(function (k) {
+        var g = d3.select(this), s = +g.attr("data-s");
+        var w = i === 0 ? Math.max(0, Math.min(1, S.fill - k)) : Math.max(0, Math.min(1, S.sub - k));
+        g.select("path.bg").transition().duration(dur).style("fill", i === 0 ? "var(--grey-5)" : "var(--blue-4)");
+        g.select("rect.fl").interrupt().style("fill", "var(--red)").transition().duration(dur).delay(anim ? k * 8 : 0).attr("width", w * s);
+      });
+      bars(S.bars, anim);
+    }
+
+    var bHost = document.getElementById("bars"), bW = 0;
+    function bars(on, anim) {
+      d3.select(bHost).select("svg").remove();
+      if (!on) { R.scheduleHeight(); return; }
+      var W = bW, rh = 30, H = LOC.length * rh + 30, mL = 104, mx = d3.max(LOC, function (d) { return d.v; });
+      var x = d3.scaleLinear().domain([0, mx]).range([0, W - mL - 70]);
+      var svg = d3.select(bHost).append("svg").attr("width", W).attr("height", H).attr("role", "img").attr("aria-label", "Cristiani arabi per località: " + LOC.map(function (d) { return d.k + " " + f0(d.v); }).join(", "));
+      svg.append("text").attr("class", "bl").attr("y", 12).style("font-weight", 700).text("Le località con più cristiani arabi, fine 2024");
+      var g = svg.selectAll("g").data(LOC).join("g").attr("transform", function (d, i) { return "translate(0," + (30 + i * rh + rh / 2) + ")"; });
+      g.append("text").attr("class", "bl").attr("y", 4).text(function (d) { return d.k; });
+      var b = g.append("path").style("fill", function (d, i) { return i === 0 ? "var(--red)" : "var(--blue-3)"; });
+      var t = g.append("text").attr("class", "bv").attr("y", 4);
+      R.enter(b, anim ? "play" : "static", function (s) { s.attr("d", R.barPathH(mL, -7, 0, 14, 2)); }, function (s) { s.attr("d", function (d) { return R.barPathH(mL, -7, x(d.v), 14, 2); }); });
+      t.attr("x", function (d) { return mL + x(d.v) + 6; }).text(function (d) { return f0(d.v); });
+      R.scheduleHeight();
+    }
+
+    // cielo con stelle che brillano
+    var sky = document.getElementById("sky"), stars;
+    function buildSky(W) {
+      d3.select(sky).select("svg").remove();
+      var H = 54, rnd = d3.randomLcg(11);
+      var svg = d3.select(sky).append("svg").attr("width", W).attr("height", H).attr("aria-hidden", "true");
+      var S = d3.range(Math.round(W / 22)).map(function () { return { x: rnd() * W, y: rnd() * (H - 10) + 4, r: 1 + rnd() * 2.2, ph: rnd() * 6 }; });
+      stars = svg.selectAll("path").data(S).join("path").attr("transform", function (d) { return "translate(" + d.x + "," + d.y + ")"; })
+        .attr("d", function (d) { var r = d.r * 2, q = d.r * .5; return "M0,-" + r + "L" + q + ",-" + q + "L" + r + ",0L" + q + "," + q + "L0," + r + "L-" + q + "," + q + "L-" + r + ",0L-" + q + ",-" + q + "Z"; })
+        .style("fill", function (d, i) { return i % 7 === 0 ? "var(--red)" : "var(--blue-3)"; });
+    }
+    if (!R.reduced) d3.timer(function (el) { if (stars) stars.style("opacity", function (d) { return .25 + .75 * Math.abs(Math.sin(el / 700 + d.ph)); }); });
+
+    var auto = false;
+    R.responsive(host, function (W, phase) {
+      bW = W; buildSky(W);
+      d3.select(host).select("svg").remove();
+      var cols = W < 520 ? 10 : 20, s = Math.floor(W / cols);
+      var svg = d3.select(host).append("svg").attr("width", cols * s).attr("height", Math.ceil(100 / cols) * s).attr("role", "img")
+        .attr("aria-label", "Cento figure: " + f1(SH) + " su 100 israeliani sono cristiani, " + f1(AR) + " cristiani su 100 sono arabi");
+      figs = svg.selectAll("g.f").data(d3.range(100)).join("g").attr("class", "f").attr("data-s", s * .9)
+        .attr("transform", function (k) { return "translate(" + (k % cols) * s + "," + Math.floor(k / cols) * s + ")"; });
+      figs.each(function (k) { person(d3.select(this), s * .9, "pp" + k); });
+      if (phase === "pre") { go(step, false); figs.selectAll("rect.fl").attr("width", 0); return; }
+      go(step, phase === "play");
+      if (phase === "play" && !auto && !R.reduced) {
+        auto = true;
+        setTimeout(function () { if (step === 0) go(1, true); setTimeout(function () { if (step === 1) go(2, true); }, 3200); }, 3200);
+      }
+    });
+  }).catch(function (e) { R.fail("#fig", e); });
+})();
+</script>
+</body>
+</html>

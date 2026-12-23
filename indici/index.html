@@ -71,7 +71,7 @@
     var nAny = D.filter(function (d) { return d.lev > 0; }).length, nBoth = D.filter(function (d) { return d.lev === 2; }).length;
     var it = D.find(function (d) { return d.p === "Italia"; });
 
-    d3.select("#title").text("Ostilità religiose alte in " + nS + " Paesi su " + D.length + ". C'è anche l'Italia");
+    d3.select("#title").text("In " + nBoth + " Paesi la religione è stretta tra governo e piazza");
     d3.select("#big-num").text(f0(nAny));
     d3.select("#big-label").text("Paesi con un livello alto o molto alto di restrizioni governative o di ostilità sociali legate alla religione. In " + nBoth + " sono elevate entrambe");
     d3.select("#nota").text("Il Pew misura con due indici da 0 a 10 le restrizioni dei governi (leggi, divieti, vessazioni da parte delle autorità) e le ostilità sociali (violenze, aggressioni, vandalismi e vessazioni compiuti da gruppi o singoli). Le fasce sono quelle del Pew. I Paesi con restrizioni alte o molto alte sono " + nG + ", quelli con ostilità sociali alte o molto alte " + nS + ". La Corea del Nord non ha un punteggio perché mancano informazioni verificabili. Russia e Ucraina sono classificate in base al controllo di fatto dei territori.");
