@@ -47,7 +47,7 @@
   <p class="r-note" id="nota"></p>
 
   <footer class="r-foot">
-    <span>Fonte: Pew Research Center, Restrictions on religion, giugno 2026, appendici A e B. Confini: Natural Earth</span>
+    <span>Fonte: Pew Research Center, Restrictions on religion, giugno 2026, appendici A e B. Confini: Natural Earth, modificati per la Crimea</span>
     <span>Elaborazione Radar – QN</span>
   </footer>
 </main>
@@ -62,7 +62,7 @@
     { k: "s", col: "Ostilita sociali", lab: "Ostilità sociali", long: "ostilità sociali (violenze e vessazioni da parte di gruppi e cittadini)" },
     { k: "g", col: "Restrizioni dei governi", lab: "Restrizioni dei governi", long: "restrizioni dei governi (leggi, divieti, controlli)" }
   ];
-  var ALIAS = { "Somaliland": "Somalia", "N. Cyprus": "Cyprus" };
+  var ALIAS = { "Somaliland": "Somalia", "N. Cyprus": "Cyprus", "Crimea": "Ukraine" };
 
   Promise.all([R.loadCSV("../data/indici-pew-2023.csv"), d3.json("../data/countries-110m.json")]).then(function (res) {
     var rows = res[0], topo = res[1];
@@ -75,7 +75,7 @@
     var vhS = D.filter(function (d) { return d.s === "Molto alto"; }).map(function (d) { return d.p; });
 
     d3.select("#title").text("La mappa delle ostilità religiose. " + nS + " Paesi in rosso, Italia compresa");
-    d3.select("#nota").text("Il Pew assegna a ogni Paese un punteggio da 0 a 10 su due indici distinti e li divide in quattro fasce. Nel 2023 le ostilità sociali sono molto alte in " + vhS.join(", ") + ". Alcuni piccoli Stati non sono visibili alla scala della mappa ma sono inclusi nei conteggi. La Corea del Nord non ha un punteggio per mancanza di informazioni verificabili.");
+    d3.select("#nota").text("Il Pew assegna a ogni Paese un punteggio da 0 a 10 su due indici distinti e li divide in quattro fasce. Nel 2023 le ostilità sociali sono molto alte in " + vhS.join(", ") + ". Alcuni piccoli Stati non sono visibili alla scala della mappa ma sono inclusi nei conteggi. La Corea del Nord non ha un punteggio per mancanza di informazioni verificabili. La Crimea, sotto controllo russo, è mostrata con il colore dell'Ucraina e tratteggiata. Il Pew attribuisce al punteggio della Russia i fatti avvenuti in Crimea e nelle aree ucraine occupate.");
 
     var cur = "s", sel = "Italia";
     d3.select("#tog").selectAll("button").data(IDX).join("button").attr("type", "button").text(function (d) { return d.lab; })
@@ -84,8 +84,10 @@
 
     d3.select("#legend").selectAll("span").data(LV).join("span").html(function (l) { return '<i style="background:' + COL[l] + '"></i>' + l; });
     d3.select("#legend").append("span").html('<i style="background:var(--grey-5);opacity:.5"></i>Non classificato');
+    d3.select("#legend").append("span").html('<i style="background:repeating-linear-gradient(45deg,var(--ink) 0 1px,transparent 1px 3px)"></i>Crimea');
 
-    var host = document.getElementById("map"), tip = R.tooltip(host), svg, paths, rings, pin, path;
+    var host = document.getElementById("map"), tip = R.tooltip(host), svg, paths, rings, pin, path, hatch;
+    function isCr(f) { return f.properties.name === "Crimea"; }
     R.dismissOutside(host, tip.hide);
 
     function cards() {
@@ -103,7 +105,7 @@
     function paint(anim) {
       if (!paths) return;
       paths.filter(function (f) { return f.d; }).style("fill", function (f) { return COL[f.d[cur]]; });
-      var vh = feats.filter(function (f) { return f.d && f.d[cur] === "Molto alto"; });
+      var vh = feats.filter(function (f) { return f.d && !isCr(f) && f.d[cur] === "Molto alto"; });
       rings.selectAll("circle").data(vh, function (f) { return f.properties.name; }).join(
         function (e) { return e.append("circle").attr("class", "ring").attr("r", 0); },
         function (u) { return u; },
@@ -114,7 +116,7 @@
       svg.attr("aria-label", "Mappa delle " + IDX.find(function (x) { return x.k === cur; }).long + ". Molto alto: " + D.filter(function (d) { return d[cur] === "Molto alto"; }).map(function (d) { return d.p; }).join(", ") + ".");
     }
     function mark() {
-      var f = feats.find(function (x) { return x.d && x.d.p === sel; });
+      var f = feats.find(function (x) { return x.d && x.d.p === sel && !isCr(x); });
       paths.style("stroke", function (x) { return x === f ? "var(--ink)" : "var(--bg)"; }).style("stroke-width", function (x) { return x === f ? 1.6 : 0.5; });
       if (f) { f3(f); }
       function f3(f) { var c = path.centroid(f); pin.attr("x", c[0]).attr("y", c[1] - 10).attr("text-anchor", "middle").text(f.d.p); }
@@ -132,10 +134,13 @@
         .on("pointerenter pointerdown", function (ev, f) {
           if (!f.d) return;
           var p = d3.pointer(ev, host);
-          tip.show(R.tipHTML({ title: f.d.p, rows: [["Ostilità sociali", f.d.s], ["Restrizioni dei governi", f.d.g]] }), p[0], p[1]);
+          tip.show(R.tipHTML({ title: isCr(f) ? "Crimea (Ucraina)" : f.d.p, rows: [["Ostilità sociali", f.d.s], ["Restrizioni dei governi", f.d.g]], note: isCr(f) ? "Sotto controllo russo. Fasce riferite all'Ucraina" : null }), p[0], p[1]);
         })
         .on("pointerleave", tip.hide)
         .on("click", function (ev, f) { if (f.d) { sel = f.d.p; mark(); } });
+      var pat = svg.append("defs").append("pattern").attr("id", "hatch").attr("width", 3).attr("height", 3).attr("patternUnits", "userSpaceOnUse").attr("patternTransform", "rotate(45)");
+      pat.append("line").attr("x1", 0).attr("x2", 0).attr("y1", 0).attr("y2", 3).style("stroke", "var(--ink)").style("stroke-width", 1);
+      hatch = svg.append("path").attr("d", path(feats.find(isCr))).style("fill", "url(#hatch)").style("stroke", "none").style("pointer-events", "none");
       rings = svg.append("g");
       pin = svg.append("text").attr("class", "pin");
       if (phase === "pre") { paths.filter(function (f) { return f.d; }).style("fill", "var(--grey-5)"); return; }

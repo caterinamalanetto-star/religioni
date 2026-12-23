@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il filo delle feste – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; align-items: center; }
+  .btns button, .btns select { font: 500 13px/1.2 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 999px; padding: 9px 13px; cursor: pointer; }
+  .btns button[aria-pressed="true"], .btns button.main { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  svg { display: block; overflow: visible; }
+  #story { position: relative; margin-top: 22px; }
+  #thread { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .sc { position: relative; display: grid; grid-template-columns: 40% 52%; justify-content: space-between; align-items: center; min-height: 400px; padding: 28px 0; }
+  .sc:nth-of-type(even) { grid-template-columns: 52% 40%; } .sc:nth-of-type(even) .tx { order: 2; }
+  .tx b { font-family: var(--serif); font-size: 27px; line-height: 1.08; display: block; margin-bottom: 9px; } .tx p { font-size: 16px; line-height: 1.5; margin: 0; }
+  .tx { opacity: .25; transform: translateY(14px); transition: opacity .7s, transform .7s; } .sc.on .tx { opacity: 1; transform: none; }
+  .strip { position: absolute; left: 0; width: 1px; pointer-events: none; }
+  @media (max-width: 519px) { .sc, .sc:nth-of-type(even) { display: block; padding: 18px 0 26px 30px; min-height: 0; } .il { margin-top: 14px; } }
+  @media (prefers-reduced-motion: reduce) { .tx { opacity: 1; transform: none; transition: none; } }
+  .dt { font-size: 11px; font-weight: 600; fill: var(--ink-2); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+  .big { font-size: 34px; font-weight: 700; text-anchor: middle; fill: var(--ink); } .sm { font-size: 12px; text-anchor: middle; fill: var(--ink-2); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Il filo che lega un fronte, due Natali e un'urna</h1>
+    <p class="r-sub">Scorri. Una stella scende lungo il racconto e accende una scena dopo l'altra</p>
+  </header>
+  <div id="story"></div>
+
+  <p class="r-note" id="nota"></p>
+  <footer class="r-foot"><span>Fonte: Reuters, Pew Research Center, Patriarcato latino di Gerusalemme. Confini: Natural Earth</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function () {
+  "use strict";
+  var R = Radar, f0 = function (v) { return R.fmt(v, 0); };
+
+  Promise.all([R.loadCSV("../data/indici-pew-2023.csv"), d3.json("../data/countries-110m.json"), R.loadCSV("../data/fede-leader-pew-2024.csv"), R.loadCSV("../data/calendari.csv")]).then(function (z) {
+    var OFF = R.num(z[3][0]["Valore"]), nH = z[0].filter(function (r) { return /alto/i.test(r["Ostilita sociali"]); }).length;
+    var IT = R.num(z[2].find(function (r) { return r["Paese"] === "Italia" && r["Domanda"] === "Difende i credenti" && r["Gruppo"] === "Totale"; })["Importante"]);
+    var LVL = {}; z[0].forEach(function (r) { if (r["Nome mappa"]) LVL[r["Nome mappa"]] = r["Ostilita sociali"]; }); LVL["Crimea"] = LVL["Ukraine"]; LVL["Somaliland"] = LVL["Somalia"]; LVL["N. Cyprus"] = LVL["Cyprus"];
+    var F = topojson.feature(z[1], z[1].objects.countries).features;
+    var cl = function (v) { return Math.max(0, Math.min(1, v)); }, ez = d3.easeCubicInOut;
+    function star(r) { var o = []; for (var k = 0; k < 16; k++) { var q = k % 4 === 0 ? r : k % 2 === 0 ? r * .55 : r * .2, a = k * Math.PI / 8; o.push([Math.sin(a) * q, -Math.cos(a) * q]); } return "M" + o.join("L") + "Z"; }
+    d3.select("#nota").text("Le illustrazioni sono simboliche. Il globo mostra i livelli di ostilità sociale legata alla religione nel 2023 secondo il Pew: in rosso scuro molto alti, in rosso chiaro alti. La quota italiana viene dal sondaggio Pew del 2024. Lo scarto di " + OFF + " giorni è quello attuale tra calendario giuliano e gregoriano.");
+
+    function fronte(s) {
+      var rnd = d3.randomLcg(9), pts = d3.range(0, 401, 10).map(function (x) { return [x, 190 + Math.sin(x / 26) * 9 + Math.sin(x / 11) * 4]; });
+      var b = s.append("g").selectAll("g").data(d3.range(13)).join("g").attr("transform", function (i) { return "translate(" + (20 + i * 30) + "," + (170 - rnd() * 60) + ")"; }).append("path").attr("d", function () { var r = 11 + rnd() * 15, o = []; for (var k = 0; k < 18; k++) { var q = k % 2 ? r * .45 : r * (.8 + rnd() * .4); o.push([Math.cos(k * Math.PI / 9) * q, Math.sin(k * Math.PI / 9) * q]); } return "M" + o.join("L") + "Z"; }).style("fill", "var(--red)");
+      var st = s.append("g").selectAll("path").data(d3.range(16)).join("path").attr("d", function (i) { return star(6 + i % 3 * 4); }).attr("transform", function (i) { return "translate(" + (14 + i * 25) + "," + (24 + (i * 47) % 100) + ")"; }).style("fill", "var(--blue-3)");
+      s.append("path").attr("d", d3.line().curve(d3.curveMonotoneX)(pts) + "L400,300L0,300Z").style("fill", "var(--grey-5)"); s.append("path").attr("d", d3.line().curve(d3.curveMonotoneX)(pts)).style("fill", "none").style("stroke", "var(--ink)").style("stroke-width", 2).style("stroke-dasharray", "7 5");
+      var posts = "", wire = "M0,232"; d3.range(9).forEach(function (i) { var x = 20 + i * 45; posts += "M" + (x - 6) + ",216L" + (x + 6) + ",256M" + (x + 6) + ",216L" + (x - 6) + ",256"; }); for (var x = 0; x <= 400; x += 7) wire += "L" + x + "," + (232 + (x / 7 % 2 ? 5 : -5)); s.append("path").attr("d", posts + wire).style("fill", "none").style("stroke", "var(--grey-2)").style("stroke-width", 1.8);
+      return function (t, e) { b.attr("transform", function (i) { return "scale(" + (.55 + .45 * Math.abs(Math.sin(e / 330 + i * 1.7))) + ")"; }).style("opacity", function (i) { return cl(1 - (t * 1.7 - i % 5 * .12) * 1.6); }); st.style("opacity", function (i) { return cl((t - .45 - i % 5 * .06) * 4) * (.6 + .4 * Math.sin(e / 480 + i)); }); };
+    }
+    function ruote(s) {
+      var g = s.append("g").attr("transform", "translate(200,150)"), n = 24, d0 = new Date(2026, 11, 20), step = 360 / n, D = d3.range(n).map(function (i) { return d3.timeDay.offset(d0, i).getDate(); });
+      function ring(r1, r2, col) { var q = g.append("g"); q.append("circle").attr("r", (r1 + r2) / 2).style("fill", "none").style("stroke", col).style("stroke-width", r2 - r1); D.forEach(function (d, i) { var a = i * step * Math.PI / 180, m = (r1 + r2) / 2; q.append("text").attr("class", "dt").attr("x", Math.sin(a) * m).attr("y", -Math.cos(a) * m).text(d).datum(i); }); return q; }
+      ring(112, 144, "var(--blue-5)"); var inn = ring(74, 106, "var(--grey-5)"), g25 = 5, a7 = (g25 + OFF) * step;
+      function mark(q, i, r, c) { var a = i * step * Math.PI / 180; q.append("circle").attr("cx", Math.sin(a) * r).attr("cy", -Math.cos(a) * r).attr("r", 14).style("fill", "none").style("stroke", c).style("stroke-width", 3); }
+      mark(g, g25, 128, "var(--blue-2)"); mark(inn, g25, 90, "var(--red)"); var tgt = g.append("g"); mark(tgt, g25 + OFF, 128, "var(--red)");
+      var big = g.append("text").attr("class", "big").attr("y", 4), sm = g.append("text").attr("class", "sm").attr("y", 24).text("giorni di scarto");
+      return function (t) { var k = ez(cl(t * 1.25)), a = k * OFF * step; inn.attr("transform", "rotate(" + a + ")").selectAll("text").attr("transform", function () { return "rotate(" + -a + "," + this.getAttribute("x") + "," + this.getAttribute("y") + ")"; }); big.text(Math.round(k * OFF)); tgt.style("opacity", k > .98 ? 1 : 0); };
+    }
+    function globo(s) {
+      var pr = d3.geoOrthographic().translate([200, 150]).scale(142), pa = d3.geoPath(pr); s.append("circle").attr("cx", 200).attr("cy", 150).attr("r", 142).style("fill", "var(--blue-5)").style("opacity", .5);
+      var c = s.append("g").selectAll("path").data(F).join("path").style("stroke", "var(--bg)").style("stroke-width", .5), last = -1;
+      return function (t, e) {
+        if (last >= 0 && e - last < 45) return; last = e; pr.rotate([-25 - e / 90 % 360 + 40, -18]); c.attr("d", pa);
+        c.style("fill", function (f) { var l = LVL[f.properties.name], on = t > .3; return on && l === "Molto alto" ? "var(--red-2)" : on && l === "Alto" ? "var(--red-4)" : "var(--grey-4)"; }).style("transition", "fill .8s");
+      };
+    }
+    function betlemme(s) {
+      s.append("path").attr("d", "M0,236Q90,186 200,196T400,216V300H0Z").style("fill", "var(--grey-5)"); var rnd = d3.randomLcg(21), win = [];
+      d3.range(17).forEach(function (i) {
+        var x = 8 + i * 23, w = 24 + rnd() * 12, h = 34 + rnd() * 46, y = 252 - Math.sin(i / 16 * Math.PI) * 40; s.append("rect").attr("x", x).attr("y", y - h).attr("width", w).attr("height", h + 40).style("fill", i % 3 ? "var(--grey-3)" : "var(--grey-2)");
+        if (i % 4 === 1) s.append("path").attr("d", "M" + x + "," + (y - h) + "a" + w / 2 + "," + w / 2 + " 0 0,1 " + w + ",0Z").style("fill", "var(--grey-3)");
+        for (var k = 0; k < 2 + Math.floor(h / 26); k++) win.push([x + 5 + (k % 2) * 11, y - h + 9 + Math.floor(k / 2) * 17]);
+      });
+      s.append("path").attr("d", "M-4,262Q90,226 200,222T408,262V300H-4Z").style("fill", "var(--grey-5)");
+      s.append("path").attr("d", "M196,214V112L206,94L216,112V214ZM206,94V80M201,85H211").style("fill", "var(--grey-1)").style("stroke", "var(--grey-1)").style("stroke-width", 2);
+      var w = s.append("g").selectAll("path").data(win).join("path").attr("d", function (p) { return "M" + p[0] + "," + (p[1] + 9) + "v-6a3.5,3.5 0 0,1 7,0v6Z"; }).style("fill", "var(--blue-5)");
+      var c = s.append("g"); c.append("path").attr("d", "M0,-3Q-70,-22 -130,-58Q-70,-8 0,5Z").style("fill", "var(--red-4)").style("opacity", .45); var cs = c.append("path").attr("d", star(21)).style("fill", "var(--red)");
+      return function (t, e) { var k = ez(cl(t * 1.3)); c.attr("transform", "translate(" + (30 + k * 176) + "," + (64 - Math.sin(k * Math.PI) * 24 - k * 24) + ")"); cs.attr("transform", "rotate(" + e / 60 % 360 + ")"); w.style("opacity", function (d, i) { return i / win.length < t * 1.3 - .1 ? .8 + .2 * Math.sin(e / 300 + i) : .12; }); };
+    }
+    function urna(s) {
+      var bx = 95, by = 128, N = 100, cards = s.append("g").selectAll("rect").data(d3.range(N)).join("rect").attr("x", function (i) { return bx + 12 + i % 20 * 9.4; }).attr("y", function (i) { return by + 131 - Math.floor(i / 20) * 22; }).attr("width", 7.4).attr("height", 18).attr("rx", 1).style("fill", "var(--grey-5)");
+      s.append("rect").attr("x", bx).attr("y", by + 14).attr("width", 212).attr("height", 142).style("fill", "none").style("stroke", "var(--ink)").style("stroke-width", 3); s.append("rect").attr("x", bx - 9).attr("y", by).attr("width", 230).attr("height", 15).style("fill", "var(--ink)"); s.append("rect").attr("x", 166).attr("y", by + 4).attr("width", 70).attr("height", 5).style("fill", "var(--bg)");
+      var cp = s.append("clipPath").attr("id", "slot").append("rect").attr("width", 400).attr("height", by + 5), b = s.append("g").attr("clip-path", "url(#slot)").append("g"); b.append("rect").attr("x", -27).attr("y", -36).attr("width", 54).attr("height", 40).style("fill", "var(--bg)").style("stroke", "var(--ink)").style("stroke-width", 2); b.append("path").attr("d", "M-10,-20L-3,-12L11,-27").style("fill", "none").style("stroke", "var(--red)").style("stroke-width", 4);
+      var tx = s.append("text").attr("class", "big").attr("x", 340).attr("y", 60).style("fill", "var(--red)");
+      return function (t, e) { var k = ez(cl(t * 1.3)), m = Math.round(k * IT), c = R.reduced ? .3 : e / 1700 % 1; b.attr("transform", "translate(201," + (20 + 24 + d3.easeCubicIn(c) * 135) + ") rotate(" + (1 - c) * 9 * Math.sin(e / 260) + ")"); cards.style("fill", function (i) { return i < m ? "var(--red)" : "var(--grey-5)"; }); tx.text(m + "%"); };
+    }
+    var SC = [
+      ["Le armi dovrebbero tacere", "Sul fronte ucraino la prima delle tre pause annunciate comincia alle 00:01 del 24 dicembre, ora di Mosca.", fronte, "Un fronte con esplosioni che si spengono e stelle che si accendono"],
+      ["La stessa festa cade due volte", "Il 25 dicembre del calendario giuliano arriva il 7 gennaio del calendario civile. È il Natale ortodosso.", ruote, "Due calendari circolari che ruotano di tredici giorni"],
+      ["Il mondo si accende di rosso", "In " + f0(nH) + " Paesi le ostilità sociali legate alla religione sono alte o molto alte.", globo, "Un globo che gira con i Paesi colorati per livello di ostilità"],
+      ["A Betlemme si aspetta la mezzanotte", "Il cardinale Pizzaballa, appena stato a Gaza, celebra la messa della notte e guida la processione alla Grotta della Natività.", betlemme, "Una cometa si ferma sopra una città e le finestre si accendono"],
+      ["La fede arriva fino al voto", "Per il " + f0(IT) + "% degli italiani è importante che il premier difenda chi ha le loro convinzioni religiose.", urna, "Schede che cadono in un'urna trasparente"]
+    ];
+    var story = d3.select("#story"), th = story.append("svg").attr("id", "thread").attr("aria-hidden", "true"), secs = story.selectAll("section").data(SC).join("section").attr("class", "sc");
+    secs.append("div").attr("class", "tx").html(function (d) { return "<b>" + d[0] + "</b><p>" + d[1] + "</p>"; });
+    var UPD = []; secs.each(function (d) { UPD.push(d[2](d3.select(this).append("div").attr("class", "il").append("svg").attr("viewBox", "0 0 400 300").attr("width", "100%").attr("role", "img").attr("aria-label", d[3]))); });
+    // striscia di sentinelle: dicono quale parte dell'iframe è nello schermo di chi legge
+    var NS = 70, vis = new Set(), read = R.reduced ? 1e6 : 0, cur = read, TOP = [], TOTAL = 1, base, draw, head, map = [];
+    var strips = d3.range(NS).map(function (i) { return story.append("div").attr("class", "strip").style("top", i / NS * 100 + "%").style("height", 100 / NS + "%").node(); });
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { var i = strips.indexOf(e.target); if (e.isIntersecting) vis.add(i); else vis.delete(i); }); if (vis.size) { var a = d3.min(vis), b = d3.max(vis) + 1; var y = (b >= NS ? 1 : (a + (b - a) * .72) / NS) * TOTAL; read = Math.max(read, y); } });
+    if (!R.reduced) strips.forEach(function (s) { io.observe(s); });
+    function layout() {
+      var W = story.node().clientWidth; TOTAL = story.node().clientHeight; TOP = secs.nodes().map(function (n) { return [n.offsetTop, n.offsetHeight]; });
+      var P = [[W < 520 ? 10 : W * .5, 0]]; TOP.forEach(function (s, i) { if (W < 520) { P.push([i % 2 ? 6 : 15, s[0] + s[1] / 2]); P.push([10, s[0] + s[1]]); } else { P.push([W * (i % 2 ? .57 : .43), s[0] + s[1] / 2]); P.push([W * .5, s[0] + s[1]]); } });
+      var d = d3.line().curve(d3.curveMonotoneY)(P); th.attr("width", W).attr("height", TOTAL).selectAll("*").remove();
+      base = th.append("path").attr("d", d).style("fill", "none").style("stroke", "var(--grey-5)").style("stroke-width", 2); draw = th.append("path").attr("d", d).style("fill", "none").style("stroke", "var(--red)").style("stroke-width", 2.5); head = th.append("path").attr("d", "M0,-17L4.2,-5.4L16.2,-5.3L6.6,2.2L10,13.8L0,7L-10,13.8L-6.6,2.2L-16.2,-5.3L-4.2,-5.4Z").style("fill", "var(--red)").style("stroke", "var(--bg)").style("stroke-width", 1.5);
+      var L = draw.node().getTotalLength(); map = d3.range(301).map(function (i) { var p = draw.node().getPointAtLength(L * i / 300); return [p.y, L * i / 300, p.x]; }); draw.attr("stroke-dasharray", L); draw._L = L;
+    }
+    function frame(e) {
+      cur += (Math.min(read, TOTAL) - cur) * (R.reduced ? 1 : .07); var i = d3.bisector(function (d) { return d[0]; }).left(map, cur), q = map[Math.max(0, Math.min(300, i))];
+      draw.attr("stroke-dashoffset", draw._L - q[1]); head.attr("transform", "translate(" + q[2] + "," + q[0] + ") rotate(" + 12 * Math.sin(e / 500) + ")");
+      secs.each(function (d, k) { var t = R.reduced ? 1 : cl((cur - TOP[k][0] - TOP[k][1] * .15) / (TOP[k][1] * .7)); this.classList.toggle("on", t > .02); if (t > 0 || !this._i) { this._i = 1; UPD[k](t, e); } });
+    }
+    layout(); if (R.reduced) { frame(0); window.addEventListener("resize", function () { layout(); frame(0); }); } else { d3.timer(frame); window.addEventListener("resize", layout); }
+    new ResizeObserver(function () { if (story.node().clientHeight !== TOTAL) { layout(); if (R.reduced) frame(0); } }).observe(story.node()); R.scheduleHeight();
+  }).catch(function (e) { R.fail("#story", e); });
+})();
+</script>
+</body>
+</html>
