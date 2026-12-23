@@ -30,7 +30,7 @@
 <main class="radar">
   <header>
     <h1 class="r-title">La mappa da ascoltare</h1>
-    <p class="r-sub">Premi Ascolta. Ogni rintocco è un Paese dove le tensioni religiose sono alte. Se la campana è grave, sono molto alte</p>
+    <p class="r-sub">Premi Ascolta. Ogni rintocco è un Paese dove le tensioni religiose sono alte. Se la campana è grave, sono molto alte. Passa su un pallino, o toccalo, per sapere di che Paese si tratta</p>
   </header>
   <div class="btns"><button type="button" class="main" id="go">▶ Ascolta</button><span id="tg" class="btns" style="margin:0"></span></div>
   <div class="cap"><b id="cn">&nbsp;</b><span id="ct"></span></div>
@@ -52,9 +52,10 @@
     var BY = {}; F.forEach(function (f) { BY[f.properties.name] = f; });
     var IDX = { s: ["Ostilita sociali", "Violenze e vessazioni"], g: ["Restrizioni dei governi", "Limiti dei governi"] }, cur = "s", Q = {};
     Object.keys(IDX).forEach(function (k) {
-      Q[k] = z[0].filter(function (r) { return /alto/i.test(r[IDX[k][0]]); }).map(function (r) { var c = FIX[r["Paese"]] || EXTRA[r["Paese"]] || d3.geoCentroid(BY[r["Nome mappa"]]); return { p: r["Paese"], c: c, vh: r[IDX[k][0]] === "Molto alto" }; }).sort(function (a, b) { return a.c[0] - b.c[0]; });
+      Q[k] = z[0].filter(function (r) { return /alto/i.test(r[IDX[k][0]]); }).map(function (r) { var c = FIX[r["Paese"]] || EXTRA[r["Paese"]] || d3.geoCentroid(BY[r["Nome mappa"]]); return { p: r["Paese"], s: r["Ostilita sociali"], g: r["Restrizioni dei governi"], c: c, vh: r[IDX[k][0]] === "Molto alto" }; }).sort(function (a, b) { return a.c[0] - b.c[0]; });
     });
     d3.select("#nota").text("L'audio parte solo quando premi il pulsante. Più un Paese è a nord, più acuta è la sua nota. I Paesi con ostilità sociali alte o molto alte sono " + f0(Q.s.length) + ", quelli con restrizioni alte o molto alte " + f0(Q.g.length) + ". Il suono è una rappresentazione del dato e non riproduce suoni reali.");
+    var tip = R.tooltip(document.getElementById("map")), halo = null, shown = null; function hide() { shown = null; tip.hide(); if (halo) halo.style("opacity", 0); } R.dismissOutside(document.getElementById("map"), hide);
     var ctx = null, bus = null, run = null, svg, dots, mer, path, proj, lastDone = 0, DUR = 22000, L0 = -125, L1 = 150;
     var PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
     function bell(c, out, t, d) {
@@ -87,10 +88,15 @@
       });
     }
     d3.select("#go").on("click", go);
-    d3.select("#tg").selectAll("button").data(["s", "g"]).join("button").attr("type", "button").text(function (k) { return IDX[k][1]; }).attr("aria-pressed", function (k) { return k === cur; }).on("click", function (e, k) { if (run) stop(); cur = k; d3.selectAll("#tg button").attr("aria-pressed", function (x) { return x === cur; }); points(); idle(); });
+    d3.select("#tg").selectAll("button").data(["s", "g"]).join("button").attr("type", "button").text(function (k) { return IDX[k][1]; }).attr("aria-pressed", function (k) { return k === cur; }).on("click", function (e, k) { if (run) stop(); cur = k; hide(); d3.selectAll("#tg button").attr("aria-pressed", function (x) { return x === cur; }); points(); idle(); });
     function points() {
       dots = svg.select("g.pt").selectAll("circle").data(Q[cur], function (d) { return cur + d.p; }).join("circle").attr("cx", function (d) { return proj(d.c)[0]; }).attr("cy", function (d) { return proj(d.c)[1]; }).attr("r", function (d) { return (d.vh ? 7 : 3.6) * (svg.attr("width") < 520 ? .75 : 1); }).style("fill", function (d) { return d.vh ? "var(--red-2)" : "var(--red-4)"; }).style("stroke", "var(--bg)").style("opacity", 1);
-      dots.selectAll("title").data(function (d) { return [d]; }).join("title").text(function (d) { return d.p; });
+      // risponde sempre il pallino più vicino. Con il dito, toccando di nuovo si passa al vicino
+      function show(d) { var q = proj(d.c); shown = d; halo.attr("cx", q[0]).attr("cy", q[1]).attr("r", d.vh ? 10 : 7).style("opacity", 1); tip.show(R.tipHTML({ title: d.p, rows: [["Violenze e vessazioni", d.s], ["Limiti del governo", d.g]] }), q[0], q[1]); }
+      function near(e, max) { var m = d3.pointer(e, svg.node()); return Q[cur].map(function (d) { var q = proj(d.c); return { d: d, r: Math.hypot(q[0] - m[0], q[1] - m[1]) }; }).filter(function (o) { return o.r <= max; }).sort(function (x, y) { return x.r - y.r; }); }
+      svg.select("rect.hit").on("pointermove", function (e) { if (e.pointerType !== "mouse") return; var n = near(e, 14); if (!n.length) { hide(); return; } if (n[0].d !== shown) show(n[0].d); })
+        .on("pointerleave", function (e) { if (e.pointerType === "mouse") hide(); })
+        .on("click", function (e) { if (e.pointerType === "mouse") return; var n = near(e, 20); if (!n.length) { hide(); return; } var g = n.filter(function (o) { return o.r <= n[0].r + 9; }), i = g.findIndex(function (o) { return o.d === shown; }); show(g[(i + 1) % g.length].d); });
       svg.attr("aria-label", IDX[cur][1] + ", livello molto alto: " + Q[cur].filter(function (d) { return d.vh; }).map(function (d) { return d.p; }).join(", "));
     }
     R.responsive("#map", function (W) {
@@ -98,7 +104,7 @@
       proj = d3.geoEqualEarth().fitExtent([[0, 4], [W, H - 4]], { type: "FeatureCollection", features: F }); path = d3.geoPath(proj);
       svg = d3.select("#map").append("svg").attr("width", W).attr("height", H).attr("role", "img");
       svg.append("g").selectAll("path").data(F).join("path").attr("class", "land").attr("d", path);
-      mer = svg.append("path").style("fill", "none").style("stroke", "var(--ink)").style("stroke-width", 1.5).style("opacity", 0); svg.append("g").attr("class", "pt"); points(); idle();
+      mer = svg.append("path").style("fill", "none").style("stroke", "var(--ink)").style("stroke-width", 1.5).style("opacity", 0); svg.append("g").attr("class", "pt"); halo = svg.append("circle").style("fill", "none").style("stroke", "var(--ink)").style("stroke-width", 2).style("opacity", 0).style("pointer-events", "none"); svg.append("rect").attr("class", "hit").attr("width", W).attr("height", H).style("fill", "transparent").style("cursor", "pointer"); hide(); points(); idle();
     });
   }).catch(function (e) { R.fail("#map", e); });
 })();
