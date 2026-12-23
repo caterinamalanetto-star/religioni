@@ -1,5 +1,4 @@
-Data;Titolo;Numero;Prefisso;Testo;Fonte
-Inizio 2026;Il morto che è tornato;157;;soldati ucraini liberati in uno scambio. Uno era stato dichiarato morto nel 2022 e la famiglia aveva già celebrato il funerale;Racconto di Shevchuk, La Difesa del Popolo
-12 febbraio 2026;La busta al Papa;400;quasi;nomi di prigionieri consegnati a Leone XIV da Sviatoslav Shevchuk, capo della Chiesa greco-cattolica ucraina;La Difesa del Popolo
-15 dicembre 2026;Il grande scambio;500;;militari ucraini tornano a casa. L'accordo è stato mediato dagli Stati Uniti;LaPresse
-22 dicembre 2026;A casa per Natale;1000;oltre;prigionieri ucraini rientrati in due scambi. Se ne aspettano altri 700. Shevchuk ringrazia anche il Papa per la mediazione;Vatican News
+Passo;Titolo;Numero;Prefisso;Testo;Fonte
+1;Le famiglie danno i nomi;;;Nelle parrocchie ucraine madri e mogli di prigionieri fermano l'arcivescovo Sviatoslav Shevchuk. Gli chiedono aiuto e gli affidano i nomi dei loro cari.;La Difesa del Popolo
+2;La busta arriva al Papa;400;quasi;A febbraio Shevchuk porta a Roma una busta con quasi 400 nomi. Leone XIV la apre, sfoglia i fogli e chiede come procedono gli scambi di prigionieri.;La Difesa del Popolo
+3;Più di mille tornano a casa;1000;oltre;A dicembre Russia e Ucraina si scambiano prigionieri, con la mediazione degli Stati Uniti. Famiglie che avevano affidato un nome al Papa, racconta Shevchuk, hanno riabbracciato i loro cari.;LaPresse, Vatican News
