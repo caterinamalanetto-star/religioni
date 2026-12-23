@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le tre tregue di Natale tra Russia e Ucraina – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  #scene svg, #cal svg { display: block; overflow: visible; }
+  .status { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 22px 0 6px; min-height: 40px; }
+  .st-day { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .st-lab { font-size: 14px; font-weight: 600; text-align: right; }
+  .st-lab.on { color: var(--blue); }
+  .st-lab.off { color: var(--red); }
+  .play { font: 500 13px/1 var(--sans); color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 8px 12px; cursor: pointer; margin: 14px 0 0; }
+  .play:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .day { cursor: pointer; }
+  .day-n { font-size: 15px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .day-w { font-size: 11px; fill: var(--ink-2); }
+  .mon { font-size: 12px; font-weight: 600; fill: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+  .tr-lab { font-size: 12px; font-weight: 600; fill: var(--blue); }
+  .tr-sub { font-size: 11px; fill: var(--ink-2); }
+  .scene-lab { font-size: 11px; fill: var(--ink-2); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub">I cessate il fuoco annunciati dalla Russia e confermati dall'Ucraina tra le feste di fine anno. Premi play o tocca un giorno</p>
+  </header>
+
+  <div class="r-big">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <div class="status">
+    <span class="st-day" id="st-day">&nbsp;</span>
+    <span class="st-lab" id="st-lab"></span>
+  </div>
+  <div id="scene"></div>
+  <div id="cal"></div>
+  <button type="button" class="play" id="play">▶ Scorri i giorni</button>
+
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Reuters, 14 dicembre 2026, su annunci del ministero della Difesa russo e del presidente ucraino</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var R = Radar;
+  var MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+  var GG = ["dom","lun","mar","mer","gio","ven","sab"];
+  var GGL = ["Domenica","Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
+  function pd(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function lab(d) { return d.getDate() + " " + MESI[d.getMonth()]; }
+  var NUM = ["zero","una","due","tre","quattro","cinque","sei"];
+
+  R.loadCSV("../data/tregue-natale-2026.csv").then(function (rows) {
+    var T = rows.map(function (r) { return { n: +r["Tregua"], a: pd(r["Inizio"]), b: pd(r["Fine"]), occ: r["Occasione"] }; });
+    var first = d3.timeDay.offset(T[0].a, -2), last = d3.timeDay.offset(T[T.length - 1].b, 1);
+    var DAYS = d3.timeDay.range(first, d3.timeDay.offset(last, 1));
+    var span = d3.timeDay.count(T[0].a, T[T.length - 1].b);
+    function truceOf(d) { return T.find(function (t) { return d >= t.a && d < t.b; }); }
+    function endsOn(d) { return T.find(function (t) { return +d === +t.b; }); }
+
+    d3.select("#title").text("Tre tregue in " + span + " giorni, una per ogni festa");
+    d3.select("#big-label").text("cessate il fuoco tra il " + lab(T[0].a) + " e l'" + lab(T[T.length - 1].b) + ", per il Natale occidentale, il Capodanno e il Natale ortodosso");
+    d3.select("#nota").text("La prima tregua va dalle 00:01 del " + lab(T[0].a) + " alle 00:01 del " + lab(T[0].b) + ", ora di Mosca. Per le altre due sono indicati i periodi dal " + lab(T[1].a) + " al " + lab(T[1].b) + " e dal " + lab(T[2].a) + " all'" + lab(T[2].b) + ". Zelensky ha parlato di una tregua completa, lungo il fronte e senza droni e missili. Le tregue precedenti hanno avuto esiti alterni, con accuse reciproche di violazioni. Gli scoppi nell'illustrazione sono simbolici e non rappresentano attacchi reali.");
+
+    var cur = 0, timer = null, sceneSvg, flashes, stars, calSvg;
+
+    // ---------- scena ----------
+    var sceneHost = document.getElementById("scene");
+    function buildScene(W) {
+      d3.select(sceneHost).select("svg").remove();
+      var H = W < 520 ? 110 : 140;
+      sceneSvg = d3.select(sceneHost).append("svg").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Illustrazione della linea del fronte: si spegne nei giorni di tregua");
+      var mid = H * 0.56;
+      var pts = d3.range(0, 41).map(function (i) { return [i / 40 * W, mid + Math.sin(i * 0.9) * 6 + Math.sin(i * 2.3) * 3]; });
+      sceneSvg.append("path").attr("d", d3.line().curve(d3.curveMonotoneX)(pts)).style("fill", "none").style("stroke", "var(--grey-3)").style("stroke-width", 2).style("stroke-dasharray", "6 4");
+      sceneSvg.append("text").attr("class", "scene-lab").attr("x", 0).attr("y", H - 4).text("Linea del fronte");
+      var rnd = d3.randomLcg(7);
+      var F = d3.range(W < 520 ? 9 : 15).map(function (i) { return { x: (i + 0.5) / (W < 520 ? 9 : 15) * W + (rnd() - 0.5) * 20, y: mid + (rnd() - 0.5) * 36, r: 5 + rnd() * 6, ph: rnd() * 6 }; });
+      flashes = sceneSvg.append("g").selectAll("g").data(F).join("g").attr("transform", function (d) { return "translate(" + d.x + "," + d.y + ")"; });
+      flashes.append("path").attr("d", function (d) { var p = []; for (var k = 0; k < 16; k++) { var rr = k % 2 ? d.r * 0.45 : d.r; var a = k / 16 * Math.PI * 2; p.push([Math.cos(a) * rr, Math.sin(a) * rr]); } return "M" + p.join("L") + "Z"; }).style("fill", "var(--red)");
+      flashes.append("circle").attr("r", function (d) { return d.r * 0.3; }).style("fill", "var(--bg)");
+      var S = d3.range(W < 520 ? 6 : 10).map(function (i) { return { x: (i + 0.5) / (W < 520 ? 6 : 10) * W, y: 14 + (i % 3) * 12, r: 5 + (i % 2) * 2 }; });
+      stars = sceneSvg.append("g").selectAll("path").data(S).join("path")
+        .attr("transform", function (d) { return "translate(" + d.x + "," + d.y + ")"; })
+        .attr("d", function (d) { var p = []; for (var k = 0; k < 10; k++) { var rr = k % 2 ? d.r * 0.42 : d.r; var a = -Math.PI / 2 + k / 10 * Math.PI * 2; p.push([Math.cos(a) * rr, Math.sin(a) * rr]); } return "M" + p.join("L") + "Z"; })
+        .style("fill", "var(--blue-3)").style("opacity", 0);
+    }
+
+    // ---------- calendario ----------
+    var calHost = document.getElementById("cal");
+    function buildCal(W) {
+      d3.select(calHost).select("svg").remove();
+      var narrow = W < 520, perRow = narrow ? 10 : DAYS.length, rowsN = Math.ceil(DAYS.length / perRow);
+      var cw = W / perRow, ch = 46, rowH = ch + 58;
+      calSvg = d3.select(calHost).append("svg").attr("width", W).attr("height", rowsN * rowH + 4).attr("role", "img")
+        .attr("aria-label", "Calendario dal " + lab(first) + " al " + lab(last) + " con le tre tregue: " + T.map(function (t) { return t.occ + " dal " + lab(t.a) + " al " + lab(t.b); }).join(", "));
+      function pos(i) { return { x: (i % perRow) * cw, y: Math.floor(i / perRow) * rowH + 20 }; }
+      // bande delle tregue (per riga)
+      T.forEach(function (t) {
+        var i0 = DAYS.findIndex(function (d) { return +d === +t.a; }), i1 = DAYS.findIndex(function (d) { return +d === +t.b; });
+        var segs = []; var s = i0;
+        for (var i = i0; i < i1; i++) { if (i === i1 - 1 || Math.floor((i + 1) / perRow) !== Math.floor(i / perRow)) { segs.push([s, i]); s = i + 1; } }
+        segs.forEach(function (sg, k) {
+          var p = pos(sg[0]);
+          calSvg.append("rect").attr("class", "band").attr("x", p.x + 1).attr("y", p.y).attr("width", (sg[1] - sg[0] + 1) * cw - 2).attr("height", ch).attr("rx", 3).style("fill", "var(--blue-5)");
+          if (k === 0) {
+            var right = p.x + 120 > W, bx = right ? p.x + (sg[1] - sg[0] + 1) * cw - 2 : p.x + 2, anc = right ? "end" : "start";
+            calSvg.append("text").attr("class", "tr-lab").attr("x", bx).attr("y", p.y + ch + 16).attr("text-anchor", anc).text("Tregua " + t.n);
+            calSvg.append("text").attr("class", "tr-sub").attr("x", bx).attr("y", p.y + ch + 31).attr("text-anchor", anc).text(t.occ).call(R.wrap, Math.max(cw * 3.2, 90), 1.2);
+          }
+        });
+      });
+      // mesi
+      DAYS.forEach(function (d, i) { if (i === 0 || d.getDate() === 1) { var p = pos(i); calSvg.append("text").attr("class", "mon").attr("x", p.x + 2).attr("y", p.y - 6).text(MESI[d.getMonth()]); } });
+      var g = calSvg.selectAll("g.day").data(DAYS).join("g").attr("class", "day")
+        .attr("transform", function (d, i) { var p = pos(i); return "translate(" + p.x + "," + p.y + ")"; })
+        .on("click", function (ev, d) { stop(); setDay(DAYS.indexOf(d), true); });
+      g.append("rect").attr("class", "cur").attr("x", 1).attr("width", cw - 2).attr("height", ch).attr("rx", 3).style("fill", "none").style("stroke", "var(--ink)").style("stroke-width", 1.5).style("opacity", 0);
+      g.append("text").attr("class", "day-n").attr("x", cw / 2).attr("y", 20).attr("text-anchor", "middle").text(function (d) { return d.getDate(); });
+      g.append("text").attr("class", "day-w").attr("x", cw / 2).attr("y", 35).attr("text-anchor", "middle").text(function (d) { return GG[d.getDay()]; });
+      g.append("rect").attr("width", cw).attr("height", ch).style("fill", "transparent");
+    }
+
+    function setDay(i, anim) {
+      cur = i;
+      var d = DAYS[i], t = truceOf(d), e = endsOn(d);
+      calSvg.selectAll("rect.cur").style("opacity", function (x, k) { return k === i ? 1 : 0; });
+      d3.select("#st-day").text(GGL[d.getDay()] + " " + lab(d));
+      var txt, cls;
+      if (t) { txt = "Tregua " + t.n + ", " + t.occ; cls = "on"; }
+      else if (e) { txt = "Fine della tregua " + e.n; cls = "off"; }
+      else { txt = "Nessuna tregua"; cls = "off"; }
+      d3.select("#st-lab").attr("class", "st-lab " + cls).text(txt);
+      flashes.interrupt().transition().duration(anim ? 300 : 0).style("opacity", t ? 0 : 1);
+      stars.interrupt().transition().duration(anim ? 400 : 0).style("opacity", t ? 1 : 0);
+      quiet = !!t;
+    }
+    var quiet = false;
+    if (!R.reduced) d3.timer(function (el) {
+      if (!flashes || quiet) return;
+      flashes.attr("transform", function (d) { var s = 0.55 + 0.45 * Math.abs(Math.sin(el / 380 + d.ph)); return "translate(" + d.x + "," + d.y + ") scale(" + s + ")"; });
+    });
+
+    function stop() { if (timer) { timer.stop(); timer = null; d3.select("#play").text("▶ Scorri i giorni"); } }
+    function play() {
+      if (timer) { stop(); return; }
+      var i = cur >= DAYS.length - 1 ? 0 : cur;
+      setDay(i, true);
+      d3.select("#play").text("■ Ferma");
+      timer = d3.interval(function () { i++; if (i >= DAYS.length) { stop(); return; } setDay(i, true); }, R.reduced ? 300 : 900);
+    }
+    d3.select("#play").on("click", play);
+
+    var started = false;
+    R.responsive(sceneHost, function (W, phase) {
+      buildScene(W); buildCal(W);
+      setDay(cur, false);
+      if (phase === "play" && !started && !R.reduced) { started = true; setTimeout(play, 500); }
+    });
+    R.countUp(d3.select("#big-num"), T.length, function (v) { return R.fmt(v, 0); }, "play");
+  }).catch(function (e) { R.fail("#cal", e); });
+})();
+</script>
+</body>
+</html>

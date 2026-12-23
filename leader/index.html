@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanto conta la fede del leader per gli europei – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  #chart { position: relative; margin-top: 14px; }
+  #chart svg { display: block; overflow: visible; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
+  .ctl button { font: 500 13px/1.25 var(--sans); color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 8px 12px; cursor: pointer; text-align: left; }
+  .ctl button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .ctl button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .q { font-size: 14px; font-weight: 600; margin: 16px 0 0; min-height: 20px; }
+  .lab { font-size: 13px; fill: var(--ink); }
+  .lab.it { font-weight: 700; fill: var(--red); }
+  .val { font-size: 12px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .tick { font-size: 11px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .ann { font-size: 11px; fill: var(--ink-2); }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin: 12px 0 0; }
+  .key span { display: inline-flex; align-items: center; gap: 6px; }
+  .key i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub">Percentuale di adulti che considerano molto o abbastanza importante che il capo del governo abbia queste caratteristiche. Dieci Paesi europei e, come confronto, gli Stati Uniti</p>
+  </header>
+
+  <div class="r-big">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <div class="ctl" id="ctl" role="group" aria-label="Scegli la domanda"></div>
+  <p class="q" id="q"></p>
+  <div id="chart"></div>
+  <div class="key">
+    <span><i style="background:var(--ink)"></i>Tutta la popolazione</span>
+    <span><i style="background:var(--blue-2)"></i>Cristiani</span>
+    <span><i style="background:var(--grey-3)"></i>Senza religione</span>
+  </div>
+
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Pew Research Center, Spring 2024 Global Attitudes Survey, topline del 28 agosto 2024</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var R = Radar, f0 = function (v) { return R.fmt(v, 0); };
+  var QS = [
+    { k: "Difende i credenti", t: "Difende le persone con le mie convinzioni religiose" },
+    { k: "Fede forte", t: "Ha forti convinzioni religiose, anche se diverse dalle mie" },
+    { k: "Stessa religione", t: "Ha le mie stesse convinzioni religiose" }
+  ];
+  var G = [["Totale", "var(--ink)"], ["Cristiani", "var(--blue-2)"], ["Senza religione", "var(--grey-3)"]];
+
+  R.loadCSV("../data/fede-leader-pew-2024.csv").then(function (rows) {
+    var V = {}; rows.forEach(function (r) { ((V[r["Domanda"]] = V[r["Domanda"]] || {})[r["Paese"]] = V[r["Domanda"]][r["Paese"]] || {})[r["Gruppo"]] = R.num(r["Importante"]); });
+    var PAESI = Object.keys(V[QS[0].k]);
+    var EU = PAESI.filter(function (p) { return p !== "Stati Uniti"; });
+    var q0 = V[QS[0].k], top = EU.slice().sort(function (a, b) { return q0[b].Totale - q0[a].Totale; })[0];
+    d3.select("#title").text("In " + top + " il " + f0(q0[top].Totale) + "% vuole un premier che difenda i credenti. In Italia il " + f0(q0["Italia"].Totale) + "%");
+    d3.select("#big-label").text("degli italiani considera importante che il presidente del Consiglio difenda chi ha le loro convinzioni religiose. Tra i cristiani la quota sale al " + f0(q0["Italia"].Cristiani) + "%, tra chi non ha religione scende al " + f0(q0["Italia"]["Senza religione"]) + "%");
+    d3.select("#nota").text("Sondaggio condotto tra gennaio e maggio 2024. In Polonia il campione di persone senza religione era troppo piccolo per essere mostrato. La domanda riguarda il presidente in Francia e Stati Uniti, il cancelliere in Germania e il primo ministro negli altri Paesi.");
+
+    var cur = QS[0].k;
+    d3.select("#ctl").selectAll("button").data(QS).join("button").attr("type", "button").text(function (d) { return d.k; })
+      .attr("aria-pressed", function (d) { return d.k === cur; })
+      .on("click", function (ev, d) { cur = d.k; d3.select("#ctl").selectAll("button").attr("aria-pressed", function (x) { return x.k === cur; }); update(true); });
+
+    var host = document.getElementById("chart"), tip = R.tooltip(host), svg, x, y, W, mL, rowH = 34;
+    R.dismissOutside(host, tip.hide);
+
+    function order() { var v = V[cur]; return PAESI.slice().sort(function (a, b) { return v[b].Totale - v[a].Totale; }); }
+
+    function update(anim) {
+      var v = V[cur], ord = order();
+      d3.select("#q").text("\u201C" + QS.find(function (d) { return d.k === cur; }).t + "\u201D");
+      y.domain(ord);
+      var t = svg.transition().duration(anim ? 600 : 0).ease(d3.easeCubicOut);
+      var row = svg.selectAll("g.row").data(PAESI, function (d) { return d; });
+      row.transition(t).attr("transform", function (d) { return "translate(0," + y(d) + ")"; });
+      row.select("line.rng").transition(t)
+        .attr("x1", function (d) { var o = v[d]; return x(o["Senza religione"] != null ? Math.min(o["Senza religione"], o.Cristiani) : o.Cristiani); })
+        .attr("x2", function (d) { var o = v[d]; return x(o["Senza religione"] != null ? Math.max(o["Senza religione"], o.Cristiani) : o.Cristiani); });
+      G.forEach(function (g, gi) {
+        row.select("circle.g" + gi).transition(t).attr("cx", function (d) { var o = v[d][g[0]]; return o != null ? x(o) : x(0); }).style("opacity", function (d) { return v[d][g[0]] != null ? 1 : 0; });
+      });
+      row.select("text.val").transition(t).attr("x", function (d) { var o = v[d]; return x(Math.max(o.Totale, o.Cristiani, o["Senza religione"] || 0)) + 10; }).text(function (d) { return f0(v[d].Totale) + "%"; });
+      svg.attr("aria-label", QS.find(function (d) { return d.k === cur; }).t + ": " + ord.map(function (p) { return p + " " + f0(v[p].Totale) + "%"; }).join(", "));
+      R.countUp(d3.select("#big-num"), V[QS[0].k]["Italia"].Totale, function (n) { return f0(n) + "%"; }, "static");
+    }
+
+    R.responsive(host, function (Wd, phase) {
+      W = Wd; d3.select(host).select("svg").remove();
+      mL = W < 520 ? 92 : 110;
+      var H = PAESI.length * rowH + 30;
+      x = d3.scaleLinear().domain([0, 100]).range([mL, W - 40]);
+      y = d3.scalePoint().domain(order()).range([24, H - 16]);
+      svg = d3.select(host).append("svg").attr("width", W).attr("height", H).attr("role", "img");
+      [0, 25, 50, 75, 100].forEach(function (t) {
+        svg.append("line").attr("x1", x(t)).attr("x2", x(t)).attr("y1", 10).attr("y2", H - 4).style("stroke", "var(--rule)");
+        svg.append("text").attr("class", "tick").attr("x", x(t)).attr("y", 4).attr("text-anchor", "middle").text(t + (t === 100 ? "%" : ""));
+      });
+      var row = svg.selectAll("g.row").data(PAESI, function (d) { return d; }).join("g").attr("class", "row")
+        .attr("transform", function (d) { return "translate(0," + y(d) + ")"; });
+      row.append("rect").attr("x", 0).attr("y", -rowH / 2).attr("width", W).attr("height", rowH).style("fill", "transparent");
+      row.append("text").attr("class", function (d) { return "lab" + (d === "Italia" ? " it" : ""); }).attr("x", 0).attr("y", 4).text(function (d) { return d; });
+      row.append("line").attr("class", "rng").style("stroke", "var(--grey-4)").style("stroke-width", 2);
+      [2, 1, 0].forEach(function (gi) {
+        row.append("circle").attr("class", "g" + gi).attr("r", gi === 0 ? 7 : 5).attr("cx", x(0))
+          .style("fill", G[gi][1]).style("stroke", "var(--bg)").style("stroke-width", gi === 0 ? 2 : 1.5);
+      });
+      row.select("circle.g0").style("fill", function (d) { return d === "Italia" ? "var(--red)" : "var(--ink)"; });
+      row.append("text").attr("class", "val").attr("y", 4);
+      row.on("pointerenter pointerdown", function (ev, d) {
+        var o = V[cur][d], p = d3.pointer(ev, host);
+        svg.selectAll("g.row").style("opacity", function (x) { return x === d ? 1 : 0.28; });
+        tip.show(R.tipHTML({ title: d, value: f0(o.Totale) + "%", unit: "tutta la popolazione", rows: [["Cristiani", f0(o.Cristiani) + "%"], ["Senza religione", o["Senza religione"] != null ? f0(o["Senza religione"]) + "%" : "n.d."]] }), p[0], p[1]);
+      }).on("pointerleave", function () { svg.selectAll("g.row").style("opacity", 1); tip.hide(); });
+      if (phase === "pre") return;
+      update(phase === "play");
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

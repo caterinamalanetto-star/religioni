@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restrizioni e ostilità religiose in 198 Paesi – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  #chart { position: relative; margin-top: 18px; }
+  #chart svg { display: block; overflow: visible; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; align-items: center; }
+  .ctl button { font: 500 13px/1 var(--sans); color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+  .ctl button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .ctl button:focus-visible, .ctl select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .ctl select { font: 500 13px/1 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 999px; padding: 7px 10px; }
+  .ax { font-size: 12px; fill: var(--ink-2); }
+  .ax-t { font-size: 12px; font-weight: 700; fill: var(--ink); }
+  .cnt { font-size: 11px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .pin { font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin: 12px 0 0; }
+  .key span { display: inline-flex; align-items: center; gap: 6px; }
+  .key i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">&nbsp;</h1>
+    <p class="r-sub">Livello delle restrizioni imposte dai governi alla religione e delle ostilità sociali legate alla religione nel 2023, in 198 Paesi e territori. Ogni pallino è un Paese</p>
+  </header>
+
+  <div class="r-big">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <div class="ctl" id="ctl" role="group" aria-label="Evidenzia un Paese"></div>
+  <div id="chart"></div>
+  <div class="key">
+    <span><i style="background:var(--blue-1)"></i>Livello elevato su entrambi gli indici</span>
+    <span><i style="background:var(--blue-3)"></i>Su uno dei due</span>
+    <span><i style="background:var(--grey-4)"></i>Su nessuno</span>
+  </div>
+
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Pew Research Center, Restrictions on religion, giugno 2026, appendici A e B</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var R = Radar, f0 = function (v) { return R.fmt(v, 0); };
+  var LV = ["Basso", "Moderato", "Alto", "Molto alto"];
+  var HI = function (c) { return c === "Alto" || c === "Molto alto"; };
+
+  R.loadCSV("../data/indici-pew-2023.csv").then(function (rows) {
+    var D = rows.map(function (r) {
+      return { p: r["Paese"], g: r["Restrizioni dei governi"], s: r["Ostilita sociali"], go: +r["Ordine restrizioni"], so: +r["Ordine ostilita"] };
+    });
+    D.forEach(function (d) { d.lev = (HI(d.g) ? 1 : 0) + (HI(d.s) ? 1 : 0); d.gi = LV.indexOf(d.g); d.si = LV.indexOf(d.s); });
+    var nS = D.filter(function (d) { return HI(d.s); }).length, nG = D.filter(function (d) { return HI(d.g); }).length;
+    var nAny = D.filter(function (d) { return d.lev > 0; }).length, nBoth = D.filter(function (d) { return d.lev === 2; }).length;
+    var it = D.find(function (d) { return d.p === "Italia"; });
+
+    d3.select("#title").text("Ostilità religiose alte in " + nS + " Paesi su " + D.length + ". C'è anche l'Italia");
+    d3.select("#big-num").text(f0(nAny));
+    d3.select("#big-label").text("Paesi con un livello alto o molto alto di restrizioni governative o di ostilità sociali legate alla religione. In " + nBoth + " sono elevate entrambe");
+    d3.select("#nota").text("Il Pew misura con due indici da 0 a 10 le restrizioni dei governi (leggi, divieti, vessazioni da parte delle autorità) e le ostilità sociali (violenze, aggressioni, vandalismi e vessazioni compiuti da gruppi o singoli). Le fasce sono quelle del Pew. I Paesi con restrizioni alte o molto alte sono " + nG + ", quelli con ostilità sociali alte o molto alte " + nS + ". La Corea del Nord non ha un punteggio perché mancano informazioni verificabili. Russia e Ucraina sono classificate in base al controllo di fatto dei territori.");
+
+    var PINS = ["Italia", "Russia", "Ucraina", "Israele", "Territori palestinesi", "Nigeria", "Cina", "Stati Uniti"];
+    var sel = "Italia";
+    var ctl = d3.select("#ctl");
+    ctl.selectAll("button").data(PINS.slice(0, 4)).join("button").attr("type", "button").text(function (d) { return d; })
+      .attr("aria-pressed", function (d) { return d === sel; })
+      .on("click", function (ev, d) { pick(d); });
+    var dd = ctl.append("select").attr("aria-label", "Scegli un Paese");
+    dd.append("option").attr("value", "").text("Altro Paese…");
+    dd.selectAll("option.c").data(D.map(function (d) { return d.p; }).sort(d3.ascending)).join("option").attr("class", "c").attr("value", function (d) { return d; }).text(function (d) { return d; });
+    dd.on("change", function () { if (this.value) pick(this.value); });
+
+    var host = document.getElementById("chart"), tip = R.tooltip(host), svg, dots, pinLab, pos = {};
+    R.dismissOutside(host, tip.hide);
+
+    function pick(name) {
+      sel = name;
+      ctl.selectAll("button").attr("aria-pressed", function (d) { return d === sel; });
+      dd.property("value", PINS.slice(0, 4).indexOf(name) >= 0 ? "" : name);
+      mark(true);
+    }
+    function colorOf(d) { return d.p === sel ? "var(--red)" : d.lev === 2 ? "var(--blue-1)" : d.lev === 1 ? "var(--blue-3)" : "var(--grey-4)"; }
+    function mark(anim) {
+      if (!dots) return;
+      (anim ? dots.transition("mark").duration(250) : dots).style("fill", colorOf).attr("r", function (d) { return d.p === sel ? pos.r * 1.6 : pos.r; });
+      dots.filter(function (d) { return d.p === sel; }).raise();
+      var d = D.find(function (x) { return x.p === sel; });
+      pinLab.attr("x", d.x).attr("y", d.y - pos.r * 1.6 - 5).attr("text-anchor", d.x < 60 ? "start" : d.x > pos.W - 60 ? "end" : "middle").text(d.p).style("fill", "var(--red)");
+      svg.attr("aria-label", d.p + ": restrizioni dei governi " + d.g.toLowerCase() + ", ostilità sociali " + d.s.toLowerCase() + ".");
+    }
+
+    R.responsive(host, function (W, phase) {
+      d3.select(host).select("svg").remove();
+      var narrow = W < 520, mL = narrow ? 64 : 84, mT = 22, mB = 52;
+      var cw = (W - mL) / 4;
+      // dimensione dei pallini: il riquadro più pieno deve entrare
+      var groups = d3.group(D, function (d) { return d.gi + "-" + d.si; });
+      var maxN = d3.max(Array.from(groups.values()), function (g) { return g.length; });
+      var pad = 6, inner = cw - pad * 2, step = 1;
+      var cols = Math.max(4, Math.floor(inner / (narrow ? 9 : 11)));
+      step = inner / cols;
+      var rowsMax = Math.ceil(maxN / cols), chh = Math.max(rowsMax * step + pad * 2 + 14, narrow ? 64 : 76);
+      var H = mT + chh * 4 + mB;
+      pos = { r: Math.max(2.4, step * 0.36), W: W };
+      svg = d3.select(host).append("svg").attr("width", W).attr("height", H).attr("role", "img");
+      for (var gi = 0; gi < 4; gi++) for (var si = 0; si < 4; si++) {
+        var x0 = mL + gi * cw, y0 = mT + (3 - si) * chh;
+        svg.append("rect").attr("x", x0 + 1).attr("y", y0 + 1).attr("width", cw - 2).attr("height", chh - 2).attr("rx", 3)
+          .style("fill", gi >= 2 && si >= 2 ? "var(--blue-5)" : "var(--rule)").style("opacity", gi >= 2 && si >= 2 ? 0.35 : 0.28);
+        var g = (groups.get(gi + "-" + si) || []).slice().sort(function (a, b) { return a.so - b.so || a.go - b.go; });
+        svg.append("text").attr("class", "cnt").attr("x", x0 + cw - pad).attr("y", y0 + chh - pad).attr("text-anchor", "end").text(g.length ? f0(g.length) : "");
+        g.forEach(function (d, k) { d.x = x0 + pad + (k % cols + 0.5) * step; d.y = y0 + pad + (Math.floor(k / cols) + 0.5) * step; });
+      }
+      // assi
+      LV.forEach(function (l, i) {
+        svg.append("text").attr("class", "ax").attr("x", mL + (i + 0.5) * cw).attr("y", mT + chh * 4 + 16).attr("text-anchor", "middle").text(narrow && l === "Moderato" ? "Moder." : l);
+        svg.append("text").attr("class", "ax").attr("x", mL - 8).attr("y", mT + (3.5 - i) * chh + 4).attr("text-anchor", "end").text(narrow && l === "Moderato" ? "Moder." : l);
+      });
+      svg.append("text").attr("class", "ax-t").attr("x", mL + 2 * cw).attr("y", mT + chh * 4 + 38).attr("text-anchor", "middle").text("Restrizioni dei governi →");
+      svg.append("text").attr("class", "ax-t").attr("x", 0).attr("y", mT - 8).text("↑ Ostilità sociali");
+
+      dots = svg.append("g").selectAll("circle").data(D).join("circle")
+        .attr("cx", function (d) { return d.x; }).attr("cy", function (d) { return d.y; }).attr("r", pos.r).style("fill", colorOf)
+        .style("cursor", "pointer")
+        .on("pointerenter pointerdown", function (ev, d) {
+          dots.style("opacity", function (x) { return x === d ? 1 : 0.28; });
+          var p = d3.pointer(ev, host);
+          tip.show(R.tipHTML({ title: d.p, rows: [["Restrizioni dei governi", d.g], ["Ostilità sociali", d.s]] }), p[0], p[1]);
+        })
+        .on("pointerleave", function () { dots.style("opacity", 1); tip.hide(); })
+        .on("click", function (ev, d) { pick(d.p); });
+      pinLab = svg.append("text").attr("class", "pin");
+      R.enter(dots, phase,
+        function (s) { s.attr("cy", function (d) { return d.y + 18; }).style("opacity", 0); },
+        function (s) { s.attr("cy", function (d) { return d.y; }).style("opacity", 1); if (s.delay) s.delay(function (d, i) { return i * 3; }); });
+      mark(false);
+      R.countUp(d3.select("#big-num"), nAny, f0, phase);
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

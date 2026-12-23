@@ -1,0 +1,199 @@
+Paese;Restrizioni dei governi;Ordine restrizioni;Ostilita sociali;Ordine ostilita
+Cina;Molto alto;1;Basso;167
+Afghanistan;Molto alto;2;Alto;9
+Iran;Molto alto;3;Alto;18
+Indonesia;Molto alto;4;Alto;17
+Siria;Molto alto;5;Molto alto;4
+Uzbekistan;Molto alto;6;Moderato;68
+Egitto;Molto alto;7;Alto;7
+Malesia;Molto alto;8;Moderato;61
+Russia;Molto alto;9;Alto;51
+Maldive;Molto alto;10;Alto;50
+Israele;Molto alto;11;Molto alto;3
+Arabia Saudita;Molto alto;12;Moderato;67
+Azerbaigian;Molto alto;13;Basso;130
+Myanmar;Molto alto;14;Moderato;63
+Vietnam;Molto alto;15;Moderato;78
+Pakistan;Molto alto;16;Molto alto;6
+Algeria;Molto alto;17;Alto;47
+Marocco;Molto alto;18;Basso;125
+Laos;Molto alto;19;Alto;55
+Mauritania;Molto alto;20;Moderato;97
+Singapore;Molto alto;21;Basso;127
+Bielorussia;Molto alto;22;Basso;157
+Brunei;Molto alto;23;Moderato;90
+Iraq;Molto alto;24;Alto;10
+Qatar;Molto alto;25;Basso;115
+Kazakistan;Alto;26;Moderato;71
+Turkmenistan;Alto;27;Moderato;58
+India;Alto;28;Molto alto;2
+Giordania;Alto;29;Alto;27
+Tagikistan;Alto;30;Moderato;93
+Turchia;Alto;31;Alto;41
+Emirati Arabi Uniti;Alto;32;Basso;146
+Kuwait;Alto;33;Moderato;83
+Yemen;Alto;34;Alto;46
+Libia;Alto;35;Alto;8
+Ucraina;Alto;36;Alto;21
+Sahara Occidentale;Alto;37;Basso;198
+Bahrein;Alto;38;Basso;143
+Kirghizistan;Alto;39;Moderato;75
+Sri Lanka;Alto;40;Alto;14
+Tunisia;Alto;41;Alto;28
+Eritrea;Alto;42;Basso;170
+Bangladesh;Alto;43;Molto alto;5
+Bulgaria;Alto;44;Moderato;64
+Francia;Alto;45;Alto;30
+Moldavia;Alto;46;Moderato;88
+Nepal;Alto;47;Alto;16
+Somalia;Alto;48;Alto;34
+Oman;Alto;49;Moderato;89
+Cambogia;Alto;50;Basso;159
+Romania;Alto;51;Basso;112
+Bhutan;Alto;52;Basso;117
+Grecia;Alto;53;Basso;109
+Armenia;Alto;54;Alto;33
+Comore;Alto;55;Basso;148
+Nigeria;Alto;56;Molto alto;1
+Thailandia;Alto;57;Alto;40
+Cuba;Alto;58;Basso;123
+Messico;Moderato;59;Alto;31
+Angola;Moderato;60;Basso;153
+Repubblica Centrafricana;Moderato;61;Alto;22
+Guinea Equatoriale;Moderato;62;Basso;134
+Danimarca;Moderato;63;Moderato;96
+Nicaragua;Moderato;64;Basso;162
+Ruanda;Moderato;65;Basso;190
+Tanzania;Moderato;66;Alto;39
+Etiopia;Moderato;67;Moderato;73
+Georgia;Moderato;68;Alto;36
+Libano;Moderato;69;Alto;15
+Svizzera;Moderato;70;Moderato;77
+Germania;Moderato;71;Alto;37
+Camerun;Moderato;72;Alto;13
+Territori palestinesi;Moderato;73;Alto;12
+Sudan;Moderato;74;Alto;19
+Austria;Moderato;75;Moderato;59
+Ciad;Moderato;76;Moderato;70
+Eswatini;Moderato;77;Basso;150
+Slovacchia;Moderato;78;Moderato;84
+Gibuti;Moderato;79;Basso;149
+Niger;Moderato;80;Alto;25
+Norvegia;Moderato;81;Alto;42
+Burkina Faso;Moderato;82;Alto;11
+Hong Kong;Moderato;83;Basso;172
+Islanda;Moderato;84;Basso;173
+Svezia;Moderato;85;Alto;35
+Uganda;Moderato;86;Alto;43
+Finlandia;Moderato;87;Alto;52
+Macedonia del Nord;Moderato;88;Moderato;62
+Kosovo;Moderato;89;Moderato;57
+Bosnia ed Erzegovina;Moderato;90;Moderato;69
+Rep. Dem. del Congo;Moderato;91;Alto;26
+Polonia;Moderato;92;Basso;106
+Regno Unito;Moderato;93;Moderato;72
+Burundi;Moderato;94;Basso;158
+Guinea;Moderato;95;Moderato;79
+Madagascar;Moderato;96;Moderato;104
+Mongolia;Moderato;97;Basso;139
+Lituania;Moderato;98;Basso;124
+Mali;Moderato;99;Alto;20
+Paesi Bassi;Moderato;100;Moderato;65
+Serbia;Moderato;101;Moderato;85
+Bahamas;Moderato;102;Basso;165
+Italia;Moderato;103;Alto;44
+Lettonia;Moderato;104;Basso;145
+Argentina;Moderato;105;Moderato;82
+Belgio;Moderato;106;Alto;48
+Cipro;Moderato;107;Alto;23
+Guatemala;Moderato;108;Alto;49
+Haiti;Moderato;109;Alto;38
+Malawi;Moderato;110;Basso;110
+Montenegro;Moderato;111;Basso;105
+Repubblica del Congo;Moderato;112;Basso;141
+Seychelles;Moderato;113;Basso;193
+Venezuela;Moderato;114;Basso;147
+Zimbabwe;Moderato;115;Basso;142
+Andorra;Moderato;116;Basso;180
+Costa Rica;Moderato;117;Basso;168
+Figi;Moderato;118;Basso;151
+Togo;Moderato;119;Moderato;98
+Tuvalu;Moderato;120;Moderato;87
+Giamaica;Moderato;121;Basso;136
+Kenya;Moderato;122;Alto;32
+Lesotho;Moderato;123;Basso;174
+Mozambico;Moderato;124;Alto;45
+Corea del Sud;Moderato;125;Moderato;76
+Sud Sudan;Moderato;126;Moderato;86
+Lussemburgo;Moderato;127;Basso;175
+Australia;Basso;128;Basso;114
+Brasile;Basso;129;Alto;29
+Slovenia;Basso;130;Basso;164
+Repubblica Ceca;Basso;131;Moderato;99
+Ungheria;Basso;132;Moderato;91
+Sierra Leone;Basso;133;Alto;53
+Canada;Basso;134;Moderato;60
+Stati Uniti;Basso;135;Basso;113
+Croazia;Basso;136;Basso;154
+Liberia;Basso;137;Alto;24
+Liechtenstein;Basso;138;Basso;137
+Mauritius;Basso;139;Basso;111
+Filippine;Basso;140;Moderato;66
+Spagna;Basso;141;Alto;54
+Zambia;Basso;142;Basso;122
+Guyana;Basso;143;Basso;171
+Malta;Basso;144;Basso;186
+Paraguay;Basso;145;Basso;126
+Perù;Basso;146;Basso;152
+Albania;Basso;147;Basso;107
+Benin;Basso;148;Basso;131
+Ecuador;Basso;149;Basso;129
+El Salvador;Basso;150;Basso;118
+Grenada;Basso;151;Basso;185
+Nauru;Basso;152;Basso;188
+Tonga;Basso;153;Basso;197
+Barbados;Basso;154;Basso;166
+Santa Lucia;Basso;155;Basso;179
+Botswana;Basso;156;Basso;182
+Cile;Basso;157;Moderato;101
+Panama;Basso;158;Basso;140
+Trinidad e Tobago;Basso;159;Basso;128
+Uruguay;Basso;160;Basso;121
+Vanuatu;Basso;161;Basso;156
+Repubblica Dominicana;Basso;162;Basso;133
+Belize;Basso;163;Basso;116
+Colombia;Basso;164;Moderato;94
+Ghana;Basso;165;Basso;108
+Costa d'Avorio;Basso;166;Moderato;102
+Kiribati;Basso;167;Moderato;103
+Monaco;Basso;168;Basso;187
+Papua Nuova Guinea;Basso;169;Moderato;81
+Dominica;Basso;170;Basso;184
+Guinea-Bissau;Basso;171;Moderato;100
+Giappone;Basso;172;Moderato;74
+Namibia;Basso;173;Basso;161
+São Tomé e Príncipe;Basso;174;Basso;192
+Senegal;Basso;175;Moderato;92
+Suriname;Basso;176;Basso;195
+Honduras;Basso;177;Basso;144
+Macao;Basso;178;Basso;176
+Saint Vincent e Grenadine;Basso;179;Basso;194
+Timor Est;Basso;180;Basso;169
+Irlanda;Basso;181;Basso;120
+Sudafrica;Basso;182;Moderato;95
+Saint Kitts e Nevis;Basso;183;Basso;178
+Capo Verde;Basso;184;Basso;183
+Estonia;Basso;185;Basso;119
+Gabon;Basso;186;Basso;135
+Gambia;Basso;187;Moderato;56
+Samoa;Basso;188;Basso;177
+Taiwan;Basso;189;Basso;196
+Nuova Zelanda;Basso;190;Moderato;80
+Isole Salomone;Basso;191;Basso;155
+Bolivia;Basso;192;Basso;132
+Portogallo;Basso;193;Basso;163
+San Marino;Basso;194;Basso;191
+Antigua e Barbuda;Basso;195;Basso;181
+Palau;Basso;196;Basso;189
+Micronesia;Basso;197;Basso;160
+Isole Marshall;Basso;198;Basso;138
