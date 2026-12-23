@@ -27,15 +27,15 @@
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title">Due Natali, la stessa tavola</h1>
-    <p class="r-sub">La vigilia ucraina e quella russa cadono a tredici giorni di distanza. Cambia data e tocca gli oggetti sulla tavola per confrontarle</p>
+    <h1 class="r-title">Due Natali, la stessa stella e lo stesso grano</h1>
+    <p class="r-sub">La vigilia ucraina e quella russa cadono a tredici giorni di distanza. Scegli una data, poi tocca un oggetto</p>
   </header>
   <div class="btns" id="ctl"></div>
   <div id="tb"></div>
   <p class="ob" id="ob"></p>
   <div class="cmp" id="cmp" aria-live="polite"></div>
-  <p class="r-note" id="nota"></p>
-  <footer class="r-foot"><span>Fonte: Smithsonian Folklife, OrthoChristian, The Irish Times, The Open University, Advantour</span><span>Elaborazione Radar – QN</span></footer>
+  <details class="r-more"><summary>Come leggere i dati</summary><p class="r-note" id="nota"></p></details>
+  <footer class="r-foot"><span>Fonte: Smithsonian Folklife, OrthoChristian, The Irish Times</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
 (function () {
@@ -45,12 +45,12 @@
   var O = {
     data: ["La data", "Dal 2023 il Natale ufficiale è il 25 dicembre. La legge ha abbandonato il 7 gennaio per prendere le distanze dalla tradizione russa.", "La Chiesa ortodossa russa segue il calendario giuliano. La vigilia è il 6 gennaio, il Natale il 7."],
     stella: ["La prima stella", "Nessuno mangia finché non sorge la prima stella. Chi la vede per primo sarà felice tutto l'anno.", "Si digiuna fino alla prima stella, che ricorda quella di Betlemme."],
-    ciotola: ["La ciotola di grano", "Si chiama kutia: grano dolce, miele e semi di papavero. È il primo piatto che si assaggia.", "Si chiama sochivo: grano o riso bolliti con il miele. Dà il nome alla vigilia, sochelnik."],
-    piatti: ["I dodici piatti", "Sono dodici e senza carne, come gli apostoli.", "Anche qui dodici piatti di magro."],
-    fieno: ["Il fieno", "Un po' di fieno sotto la tovaglia ricorda la mangiatoia.", "Per un'antica usanza la tavola si copriva di fieno, in memoria della grotta."]
+    ciotola: ["La ciotola di grano", "Si chiama kutia: grano, miele e semi di papavero. Si mangia per prima.", "Si chiama sochivo: grano o riso bolliti con il miele. Dà il nome alla vigilia, sochelnik."],
+    piatti: ["I dodici piatti", "Sono dodici come gli apostoli e tutti senza carne.", "Un tempo alla vigilia si mangiava solo la ciotola di grano, il resto arrivava dopo il Natale."],
+    canti: ["I canti", "Dopo cena i bambini vanno di casa in casa a cantare.", "Si torna a cantare per augurare gioia, spesso andando a trovare parenti e amici."]
   };
   var side = 0, obj = "ciotola", svg, parts = {}, k = 0;
-  d3.select("#nota").text("Le usanze cambiano da regione a regione e da famiglia a famiglia. Una parte degli ucraini, in particolare chi appartiene alla Chiesa ortodossa ucraina, celebra ancora il 7 gennaio. L'illustrazione è simbolica.");
+  d3.select("#nota").text("Le usanze cambiano da regione a regione e da famiglia a famiglia. In Ucraina la Chiesa ortodossa legata a Mosca ha annunciato che avrebbe continuato a celebrare il 7 gennaio. L'illustrazione è simbolica.");
   d3.select("#ctl").selectAll("button").data(["24 dicembre, Ucraina", "6 gennaio, Russia"]).join("button").attr("type", "button").text(String).on("click", function (e, d) { side = d[0] === "2" ? 0 : 1; paint(); });
   function paint() {
     d3.selectAll("#ctl button").attr("aria-pressed", function (d, i) { return i === side; });
@@ -60,7 +60,7 @@
     svg.selectAll(".hot .ring").style("opacity", function () { return this.parentNode.__k === obj ? 1 : 0; });
     svg.selectAll(".emb").transition().duration(R.reduced ? 0 : 600).style("stroke", side ? "var(--red)" : "var(--blue-2)");
     svg.selectAll(".embf").transition().duration(R.reduced ? 0 : 600).style("fill", side ? "var(--red)" : "var(--blue-2)");
-    svg.select(".dnum").text(side ? "6" : "24"); svg.select(".dmon").text(side ? "GENNAIO" : "DICEMBRE"); R.scheduleHeight();
+    svg.selectAll(".pl").transition().duration(R.reduced ? 0 : 600).style("opacity", side ? .12 : 1); svg.select(".dnum").text(side ? "6" : "24"); svg.select(".dmon").text(side ? "GENNAIO" : "DICEMBRE"); R.scheduleHeight();
   }
   function hot(key, x, y, rx, ry) {
     var g = svg.append("g").attr("class", "hot").attr("tabindex", 0).attr("role", "button").attr("aria-label", O[key][0]).attr("transform", "translate(" + x + "," + y + ")"); g.node().__k = key;
@@ -82,14 +82,13 @@
     // ghirlanda / ricamo a parete
     svg.append("path").attr("d", "M560,40q50,40 110,0").style("fill", "none").style("stroke", "var(--grey-3)").style("stroke-width", 3); d3.range(6).forEach(function (i) { svg.append("path").attr("class", "embf").attr("d", "M" + (572 + i * 17) + "," + (50 + Math.sin((i + .6) / 6 * Math.PI) * 13) + "l7,16l-14,0z"); });
     // fieno e tovaglia
-    var straw = ""; d3.range(120).forEach(function () { var x = 40 + rnd() * 640, y = 338 + rnd() * 12; straw += "M" + x + "," + y + "l" + (rnd() - .5) * 28 + "," + (6 + rnd() * 24); }); svg.append("path").attr("d", "M70,372V424M650,372V424").style("stroke", "var(--grey-2)").style("stroke-width", 14);
-    svg.append("path").attr("d", straw).style("stroke", "var(--grey-3)").style("stroke-width", 2);
+    svg.append("path").attr("d", "M70,372V424M650,372V424").style("stroke", "var(--grey-2)").style("stroke-width", 14);
     svg.append("path").attr("d", "M92,216H628L692,342Q360,356 28,342Z").style("fill", "var(--bg)").style("stroke", "var(--grey-3)").style("stroke-width", 2);
     var z = "M48,326"; for (var i = 1; i <= 52; i++) z += "L" + (48 + i * 12) + "," + (326 + (i % 2 ? -9 : 0) + Math.sin(i / 52 * Math.PI) * 8); svg.append("path").attr("class", "emb").attr("d", z).style("fill", "none").style("stroke-width", 3);
-    hot("fieno", 582, 356, 74, 24);
+    hot("canti", 615, 62, 70, 36);
     // dodici piatti
     var P = hot("piatti", 175, 268, 112, 46), pos = []; [[238, 5, 150, 105], [300, 7, 96, 88]].forEach(function (r) { d3.range(r[1]).forEach(function (j) { pos.push([r[2] + j * r[3], r[0]]); }); }); 
-    pos.forEach(function (p, j) { var d = svg.append("g").attr("transform", "translate(" + p[0] + "," + p[1] + ")").style("pointer-events", "none"); d.append("ellipse").attr("rx", 31).attr("ry", 13).style("fill", "var(--grey-5)").style("stroke", "var(--grey-3)"); d.append("ellipse").attr("rx", 21).attr("ry", 8).style("fill", "var(--bg)"); d.append("path").attr("d", ["M-14,0q14,-15 28,0z", "M-12,-2h24v5h-24z", "M-15,1a5,5 0 0,1 10,0a5,5 0 0,1 10,0a5,5 0 0,1 10,0z", "M-15,0q12,-10 24,0l7,-5v10l-7,-5q-12,10 -24,0z"][j % 4]).style("fill", "var(--grey-" + (2 + j % 3) + ")"); });
+    pos.forEach(function (p, j) { var d = svg.append("g").attr("class", "pl").attr("transform", "translate(" + p[0] + "," + p[1] + ")").style("pointer-events", "none"); d.append("ellipse").attr("rx", 31).attr("ry", 13).style("fill", "var(--grey-5)").style("stroke", "var(--grey-3)"); d.append("ellipse").attr("rx", 21).attr("ry", 8).style("fill", "var(--bg)"); d.append("path").attr("d", ["M-14,0q14,-15 28,0z", "M-12,-2h24v5h-24z", "M-15,1a5,5 0 0,1 10,0a5,5 0 0,1 10,0a5,5 0 0,1 10,0z", "M-15,0q12,-10 24,0l7,-5v10l-7,-5q-12,10 -24,0z"][j % 4]).style("fill", "var(--grey-" + (2 + j % 3) + ")"); });
     // ciotola, candela
     var B = hot("ciotola", 360, 262, 64, 42); B.append("path").attr("d", "M-42,-8H42Q38,26 14,30H-14Q-38,26 -42,-8Z").attr("class", "embf"); B.append("ellipse").attr("cy", -8).attr("rx", 42).attr("ry", 10).style("fill", "var(--grey-5)").style("stroke", "var(--ink)"); d3.range(26).forEach(function () { var a = rnd() * 6.3, q = Math.sqrt(rnd()); B.append("circle").attr("cx", Math.cos(a) * q * 35).attr("cy", -8 + Math.sin(a) * q * 7).attr("r", 2.1).style("fill", rnd() > .5 ? "var(--grey-1)" : "var(--grey-3)"); });
     parts.steam = B.append("g").selectAll("path").data([-14, 2, 18]).join("path").style("fill", "none").style("stroke", "var(--grey-4)").style("stroke-width", 2);

@@ -30,14 +30,14 @@
 <main class="radar">
   <header>
     <h1 class="r-title">La mappa da ascoltare</h1>
-    <p class="r-sub">Una linea attraversa il mondo da ovest a est. A ogni Paese con livelli elevati nel 2023 suona un rintocco, più grave e più forte se il livello è molto alto</p>
+    <p class="r-sub">Premi Ascolta. Ogni rintocco è un Paese dove le tensioni religiose sono alte. Se la campana è grave, sono molto alte</p>
   </header>
   <div class="btns"><button type="button" class="main" id="go">▶ Ascolta</button><span id="tg" class="btns" style="margin:0"></span></div>
   <div class="cap"><b id="cn">&nbsp;</b><span id="ct"></span></div>
   <div id="map"></div>
   <div class="key"><span><i style="width:14px;height:14px;background:var(--red-2)"></i>Livello molto alto, campana grave</span><span><i style="width:8px;height:8px;background:var(--red-4)"></i>Livello alto, campana leggera</span></div>
 
-  <p class="r-note" id="nota"></p>
+  <details class="r-more"><summary>Come leggere i dati</summary><p class="r-note" id="nota"></p></details>
   <footer class="r-foot"><span>Fonte: Pew Research Center, Restrictions on religion, giugno 2026, appendici A e B. Confini: Natural Earth</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
@@ -50,7 +50,7 @@
   Promise.all([R.loadCSV("../data/indici-pew-2023.csv"), d3.json("../data/countries-110m.json")]).then(function (z) {
     var F = topojson.feature(z[1], z[1].objects.countries).features.filter(function (f) { return f.properties.name !== "Antarctica"; });
     var BY = {}; F.forEach(function (f) { BY[f.properties.name] = f; });
-    var IDX = { s: ["Ostilita sociali", "Ostilità sociali"], g: ["Restrizioni dei governi", "Restrizioni dei governi"] }, cur = "s", Q = {};
+    var IDX = { s: ["Ostilita sociali", "Violenze e vessazioni"], g: ["Restrizioni dei governi", "Limiti dei governi"] }, cur = "s", Q = {};
     Object.keys(IDX).forEach(function (k) {
       Q[k] = z[0].filter(function (r) { return /alto/i.test(r[IDX[k][0]]); }).map(function (r) { var c = FIX[r["Paese"]] || EXTRA[r["Paese"]] || d3.geoCentroid(BY[r["Nome mappa"]]); return { p: r["Paese"], c: c, vh: r[IDX[k][0]] === "Molto alto" }; }).sort(function (a, b) { return a.c[0] - b.c[0]; });
     });

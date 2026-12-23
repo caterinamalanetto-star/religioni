@@ -35,8 +35,8 @@
   <p class="src" id="src"></p>
   <div id="mp"></div>
   <div id="ppl"></div>
-  <p class="r-note" id="nota"></p>
-  <footer class="r-foot"><span>Fonte: La Difesa del Popolo, Sky TG24, LaPresse, Vatican News, 2026. Confini: Natural Earth</span><span>Elaborazione Radar – QN</span></footer>
+  <details class="r-more"><summary>Come leggere i dati</summary><p class="r-note" id="nota"></p></details>
+  <footer class="r-foot"><span>Fonte: La Difesa del Popolo, LaPresse, Vatican News, 2026. Confini: Natural Earth</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
 (function () {
@@ -45,16 +45,16 @@
 
   Promise.all([R.loadCSV("../data/lista-prigionieri.csv"), d3.json("../data/countries-110m.json")]).then(function (z) {
     var S = z[0].map(function (r) { return { d: r["Data"], t: r["Titolo"], n: R.num(r["Numero"]), pre: r["Prefisso"], tx: r["Testo"], f: r["Fonte"] }; }), F = topojson.feature(z[1], z[1].objects.countries).features, cur = 0, map = null, ppl = null, t0 = 0, auto = !R.reduced;
-    d3.select("#nota").text("Ogni figura vale dieci persone. Il percorso della busta è simbolico, da Kiev a Roma e ritorno. Le fonti non dicono quanti nomi della lista fossero tra i prigionieri di ciascuno scambio. Il legame tra la mediazione del Papa e i rilasci è riferito da Shevchuk.");
+    d3.select("#nota").text("Ogni figura vale dieci persone. Il percorso della busta è simbolico, da Kiev a Roma e ritorno. Le figure grigie sono nomi sulla lista, quelle blu persone tornate a casa. Le fonti non dicono quanti nomi della lista fossero tra i liberati. Zelensky ha ringraziato gli Stati Uniti per la mediazione, Shevchuk il Papa.");
     d3.select("#ctl").selectAll("button").data(S).join("button").attr("type", "button").text(function (d, i) { return (i + 1) + ". " + d.t; }).on("click", function (e, d) { auto = false; go(S.indexOf(d)); });
     function go(i) {
       cur = i; t0 = performance.now(); var s = S[i]; d3.selectAll("#ctl button").attr("aria-pressed", function (d, k) { return k === i; }); d3.select("#dt").text(s.d); d3.select("#n").html((s.pre ? "<small>" + s.pre + " </small>" : "") + f0(s.n)); d3.select("#tx").text(s.tx); d3.select("#src").text(s.f);
-      if (ppl) { var m = Math.round(s.n / 10); ppl.interrupt().transition().duration(R.reduced ? 0 : 300).delay(function (d) { return R.reduced ? 0 : d * 9; }).style("opacity", function (d) { return d < m ? 1 : .13; }).style("fill", i === 0 ? "var(--grey-3)" : "var(--blue-2)"); }
+      if (ppl) { var m = Math.round(s.n / 10); ppl.interrupt().transition().duration(R.reduced ? 0 : 300).delay(function (d) { return R.reduced ? 0 : d * 9; }).style("opacity", function (d) { return d < m ? 1 : .13; }).style("fill", i === 1 ? "var(--grey-3)" : "var(--blue-2)"); }
       R.scheduleHeight();
     }
     function anim() {
-      if (!map) return; var t = R.reduced ? 1 : Math.min(1, (performance.now() - t0) / 2600), e = d3.easeCubicInOut(t), back = cur > 0, q = back ? 1 - e : e, L = map.L, p = map.arc.getPointAtLength(L * q), p2 = map.arc.getPointAtLength(L * Math.min(1, q + .01)), p1 = map.arc.getPointAtLength(L * Math.max(0, q - .01));
-      map.env.attr("transform", "translate(" + p.x + "," + (p.y + (R.reduced ? 0 : Math.sin(performance.now() / 300) * 2)) + ") rotate(" + Math.atan2(p2.y - p1.y, p2.x - p1.x) * 57.3 * .25 + ")"); map.draw.attr("stroke-dasharray", back ? "none" : L * e + " " + L);
+      if (!map) return; var t = R.reduced ? 1 : Math.min(1, (performance.now() - t0) / 2600), e = d3.easeCubicInOut(t), q = [0, e, 1 - e * .5, .5 - e * .5][cur], L = map.L, p = map.arc.getPointAtLength(L * q), p2 = map.arc.getPointAtLength(L * Math.min(1, q + .01)), p1 = map.arc.getPointAtLength(L * Math.max(0, q - .01));
+      map.env.attr("transform", "translate(" + p.x + "," + (p.y + (R.reduced ? 0 : Math.sin(performance.now() / 300) * 2)) + ") rotate(" + Math.atan2(p2.y - p1.y, p2.x - p1.x) * 57.3 * .25 + ")"); map.draw.attr("stroke-dasharray", cur === 0 ? "0 " + L : cur === 1 ? L * e + " " + L : "none");
       if (auto && t >= 1 && performance.now() - t0 > 6500) { if (cur < S.length - 1) go(cur + 1); else auto = false; }
     }
     R.responsive("#mp", function (W, ph) {

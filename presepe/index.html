@@ -25,14 +25,13 @@
 <main class="radar">
   <header>
     <h1 class="r-title" id="title">&nbsp;</h1>
-    <p class="r-sub">Ogni statuina è un cristiano ogni mille abitanti. Sposta l'anno e guarda il presepe diradarsi, mentre il numero assoluto cresce</p>
+    <p class="r-sub">Immagina mille abitanti di Israele. Le statuine sono i cristiani: nel 1949 erano 29, oggi sono 19</p>
   </header>
-  <div class="btns" id="ctl"></div>
   <div id="cr"></div>
   <div class="yr"><b id="y"></b><input type="range" id="sl" min="0" step="1" aria-label="Anno"><span class="btns" style="margin:0"><button type="button" id="pl">▶ Play</button></span></div>
   <div class="two" id="two"></div>
-  <p class="r-note" id="nota"></p>
-  <footer class="r-foot"><span>Fonte: Ufficio centrale di statistica di Israele, serie riportata da Jewish Virtual Library. Censimenti palestinesi 1997, 2007 e 2017, riportati da The Jewish Press e Minority Rights Group</span><span>Elaborazione Radar – QN</span></footer>
+  <details class="r-more"><summary>Come leggere i dati</summary><p class="r-note" id="nota"></p></details>
+  <footer class="r-foot"><span>Fonte: Ufficio centrale di statistica di Israele, serie riportata da Jewish Virtual Library.</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
 (function () {
@@ -43,8 +42,7 @@
     var D = {}; rows.forEach(function (r) { (D[r["Territorio"]] = D[r["Territorio"]] || []).push({ y: +r["Anno"], n: R.num(r["Cristiani"]), q: R.num(r["Quota (%)"]) }); });
     var IS = D["Israele"], K = Object.keys(D), cur = K[0], i = 0, tm = null, fig = null, sc = null, sl = document.getElementById("sl"), f1 = function (v) { return R.fmt(v, 1); };
     d3.select("#title").text("I cristiani in Israele sono cinque volte quelli del " + IS[0].y + ", ma pesano meno"); if (Math.round(IS[IS.length - 1].n / IS[0].n) !== 5) throw new Error("titolo da aggiornare");
-    d3.select("#nota").text("Per Israele sono mostrati un anno per decennio, il 1949 e il 2025, che è una stima preliminare. I confini statistici israeliani comprendono Gerusalemme Est dal 1967. Per i Territori palestinesi ci sono solo i tre censimenti. Una parte dei residenti di Gerusalemme Est può essere contata in entrambe le serie, che quindi non vanno sommate.");
-    d3.select("#ctl").selectAll("button").data(K).join("button").attr("type", "button").text(String).on("click", function (e, k) { stop(); cur = k; i = 0; sl.max = D[k].length - 1; paint(); play(); });
+    d3.select("#nota").text("Per Israele sono mostrati un anno per decennio, il 1949 e il 2025, che è una stima preliminare. I confini statistici israeliani comprendono Gerusalemme Est dal 1967. Fino al 1995 la serie comprendeva anche chi non era classificato per religione. Il dato non riguarda Betlemme e gli altri Territori palestinesi.");
     sl.max = IS.length - 1; sl.addEventListener("input", function () { stop(); i = +sl.value; paint(); }); d3.select("#pl").on("click", function () { if (tm) stop(); else { if (i >= D[cur].length - 1) i = 0; paint(); play(); } });
     function stop() { if (tm) tm.stop(); tm = null; d3.select("#pl").text("▶ Play"); }
     function play() { d3.select("#pl").text("■ Ferma"); tm = d3.interval(function () { if (i >= D[cur].length - 1) { stop(); return; } i++; paint(); }, R.reduced ? 400 : 1500); }

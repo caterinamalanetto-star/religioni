@@ -36,7 +36,7 @@
 <main class="radar">
   <header>
     <h1 class="r-title" id="title">&nbsp;</h1>
-    <p class="r-sub">Livello delle ostilità sociali e delle restrizioni dei governi legate alla religione nel 2023, secondo le fasce del Pew Research Center. Tocca un Paese</p>
+    <p class="r-sub">Più il rosso è scuro, più sono frequenti violenze e vessazioni legate alla religione. Tocca un Paese</p>
   </header>
 
   <div class="tog" id="tog" role="group" aria-label="Scegli l'indice"></div>
@@ -44,7 +44,7 @@
   <div class="legend" id="legend"></div>
   <div class="cards" id="cards"></div>
 
-  <p class="r-note" id="nota"></p>
+  <details class="r-more"><summary>Come leggere i dati</summary><p class="r-note" id="nota"></p></details>
 
   <footer class="r-foot">
     <span>Fonte: Pew Research Center, Restrictions on religion, giugno 2026, appendici A e B. Confini: Natural Earth, modificati per la Crimea</span>
@@ -59,8 +59,8 @@
   var LV = ["Molto alto", "Alto", "Moderato", "Basso"];
   var COL = { "Molto alto": "var(--red-2)", "Alto": "var(--red-4)", "Moderato": "var(--grey-4)", "Basso": "var(--grey-5)" };
   var IDX = [
-    { k: "s", col: "Ostilita sociali", lab: "Ostilità sociali", long: "ostilità sociali (violenze e vessazioni da parte di gruppi e cittadini)" },
-    { k: "g", col: "Restrizioni dei governi", lab: "Restrizioni dei governi", long: "restrizioni dei governi (leggi, divieti, controlli)" }
+    { k: "s", col: "Ostilita sociali", lab: "Violenze e vessazioni", long: "ostilità sociali (violenze e vessazioni da parte di gruppi e cittadini)" },
+    { k: "g", col: "Restrizioni dei governi", lab: "Limiti dei governi", long: "restrizioni dei governi (leggi, divieti, controlli)" }
   ];
   var ALIAS = { "Somaliland": "Somalia", "N. Cyprus": "Cyprus", "Crimea": "Ukraine" };
 
@@ -74,7 +74,7 @@
     var nS = cnt("s", "Molto alto") + cnt("s", "Alto");
     var vhS = D.filter(function (d) { return d.s === "Molto alto"; }).map(function (d) { return d.p; });
 
-    d3.select("#title").text("La mappa delle ostilità religiose. " + nS + " Paesi in rosso, Italia compresa");
+    d3.select("#title").text("Violenze e tensioni religiose. " + nS + " Paesi in rosso, Italia compresa");
     d3.select("#nota").text("Il Pew assegna a ogni Paese un punteggio da 0 a 10 su due indici distinti e li divide in quattro fasce. Nel 2023 le ostilità sociali sono molto alte in " + vhS.join(", ") + ". Alcuni piccoli Stati non sono visibili alla scala della mappa ma sono inclusi nei conteggi. La Corea del Nord non ha un punteggio per mancanza di informazioni verificabili. La Crimea, sotto controllo russo, è mostrata con il colore dell'Ucraina e tratteggiata. Il Pew attribuisce al punteggio della Russia i fatti avvenuti in Crimea e nelle aree ucraine occupate.");
 
     var cur = "s", sel = "Italia";
@@ -93,10 +93,10 @@
     function cards() {
       var I = IDX.find(function (x) { return x.k === cur; });
       var data = [
-        { v: cnt(cur, "Molto alto"), t: "Paesi con " + I.lab.toLowerCase() + " molto alte", red: true },
-        { v: cnt(cur, "Alto"), t: "Paesi in fascia alta" },
-        { v: cnt(cur, "Moderato") + cnt(cur, "Basso"), t: "Paesi con livello moderato o basso" },
-        { v: it[cur], t: "Fascia dell'Italia", txt: true }
+        { v: cnt(cur, "Molto alto"), t: "Paesi a livello molto alto", red: true },
+        { v: cnt(cur, "Alto"), t: "Paesi a livello alto" },
+        { v: cnt(cur, "Moderato") + cnt(cur, "Basso"), t: "Paesi a livello moderato o basso" },
+        { v: it[cur], t: "Livello dell'Italia", txt: true }
       ];
       var c = d3.select("#cards").selectAll("div.card").data(data).join("div").attr("class", function (d) { return "card" + (d.red ? " red" : ""); });
       c.html(function (d) { return "<b>" + (d.txt ? d.v : f0(d.v)) + "</b><span>" + d.t + "</span>"; });
@@ -134,7 +134,7 @@
         .on("pointerenter pointerdown", function (ev, f) {
           if (!f.d) return;
           var p = d3.pointer(ev, host);
-          tip.show(R.tipHTML({ title: isCr(f) ? "Crimea (Ucraina)" : f.d.p, rows: [["Ostilità sociali", f.d.s], ["Restrizioni dei governi", f.d.g]], note: isCr(f) ? "Sotto controllo russo. Fasce riferite all'Ucraina" : null }), p[0], p[1]);
+          tip.show(R.tipHTML({ title: isCr(f) ? "Crimea (Ucraina)" : f.d.p, rows: [["Violenze e vessazioni", f.d.s], ["Limiti dei governi", f.d.g]], note: isCr(f) ? "Sotto controllo russo. Fasce riferite all'Ucraina" : null }), p[0], p[1]);
         })
         .on("pointerleave", tip.hide)
         .on("click", function (ev, f) { if (f.d) { sel = f.d.p; mark(); } });

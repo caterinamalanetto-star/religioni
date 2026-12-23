@@ -253,3 +253,9 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .mark, .r-tip { transition: none; }
 }
+
+/* Nota metodologica richiusa */
+.r-more { margin: 18px 0 0; font-size: 14px; }
+.r-more summary { cursor: pointer; font-weight: 600; padding: 8px 0; color: var(--ink); }
+.r-more summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.r-more .r-note { font-size: 14px; line-height: 1.5; margin-top: 4px; }
