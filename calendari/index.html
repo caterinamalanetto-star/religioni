@@ -17,8 +17,8 @@
   #strip svg { display: block; overflow: visible; }
   .tape-t { font-size: 12px; font-weight: 700; fill: var(--ink); }
   .tape-s { font-size: 11px; fill: var(--ink-2); }
-  .dn { font-size: 13px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
-  .dm { font-size: 10px; fill: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
+  .dn { font-size: 14px; font-weight: 700; fill: #2a2016; font-variant-numeric: tabular-nums; }
+  .dm { font-size: 10px; fill: #7a6a52; text-transform: uppercase; letter-spacing: .03em; }
   .lk { font-size: 12px; font-weight: 700; fill: var(--red); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
   .tr { font-size: 11px; font-weight: 600; fill: var(--blue); }
 </style>
@@ -91,50 +91,57 @@
     R.responsive(host, function (Wd, phase) {
       W = Wd; d3.select(host).select("svg").remove();
       cw = W / GD.length; var narrow = cw < 30;
-      var th = 46, yTop = 54, gap = 74, yBot = yTop + th + gap, H = yBot + th + 58;
+      var th = 50, yTop = narrow ? 126 : 138, gap = 84, yBot = yTop + th + gap, H = yBot + th + (narrow ? 118 : 130);
       svg = d3.select(host).append("svg").attr("width", W).attr("height", H).attr("role", "img")
         .attr("aria-label", "Il 25 dicembre del calendario giuliano corrisponde al " + lab(orth) + " del calendario gregoriano. Tregue: " + T.map(function (t) { return t.occ + " dal " + lab(t.a) + " al " + lab(t.b); }).join(", "));
       var defs = svg.append("defs");
-      defs.append("clipPath").attr("id", "clipJ").append("rect").attr("x", 0).attr("y", yBot - 30).attr("width", W).attr("height", th + 60);
+      defs.append("clipPath").attr("id", "clipJ").append("rect").attr("x", 0).attr("y", yBot - 30).attr("width", W).attr("height", th + 56);
 
-      svg.append("text").attr("class", "tape-t").attr("x", 0).attr("y", yTop - 38).text("Calendario gregoriano");
-      svg.append("text").attr("class", "tape-s").attr("x", 0).attr("y", yTop - 24).text("Calendario civile, Chiese cattolica e protestanti");
-      svg.append("text").attr("class", "tape-t").attr("x", 0).attr("y", yBot + th + 22).text("Calendario giuliano");
-      svg.append("text").attr("class", "tape-s").attr("x", 0).attr("y", yBot + th + 36).text("Chiese ortodosse che lo seguono, tra cui quella russa");
+      svg.append("text").attr("class", "tape-t").attr("x", 0).attr("y", 41).attr("x", 96).text("Calendario gregoriano");
+      svg.append("text").attr("class", "tape-s").attr("x", 0).attr("y", 57).attr("x", 96).text(narrow ? "Civile, Chiese cattolica e protestanti" : "Calendario civile, Chiese cattolica e protestanti");
+      svg.append("text").attr("class", "tape-t").attr("x", 0).attr("y", yBot + th + 66).attr("x", 96).text("Calendario giuliano");
+      svg.append("text").attr("class", "tape-s").attr("x", 0).attr("y", yBot + th + 81).attr("x", 96).text(narrow ? "Chiese ortodosse che lo seguono" : "Chiese ortodosse che lo seguono, tra cui quella russa");
+      // chiese illustrate e assi di legno a cui sono appesi i fogli
+      function tondo(x, y, k, cielo, dentro, id) { svg.append("g").attr("transform", "translate(" + x + "," + y + ") scale(" + k + ")").html('<clipPath id="' + id + '"><circle r="40"/></clipPath><circle r="40" fill="' + cielo + '"/><g clip-path="url(#' + id + ')">' + [[-22, -24], [20, -28], [28, -8], [-30, -4], [4, -34], [-12, -32]].map(function (q) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="1.300" fill="#fff"/>'; }).join("") + dentro + '<path d="M-44 24Q-20 16 4 24T44 22V44H-44Z" fill="#f6fafd"/></g><circle r="40" fill="none" stroke="#b98420" stroke-width="3"/>'); }
+      var k0 = narrow ? .95 : 1.02;
+      tondo(42, 44, k0, "#24406f", '<path d="M-26 0L-4 -14L22 0V30H-26Z" fill="#efe0c0"/><path d="M4 -8L22 0V30H4Z" fill="#cdb98f"/><path d="M-30 2L-4 -16L26 2" stroke="#f6fafd" stroke-width="6" fill="none" stroke-linejoin="round"/><path d="M-8 -12H10V14H-8Z" fill="#e2cda6"/><path d="M4 -12H10V14H4Z" fill="#bfa877"/><path d="M-11 -11L1 -36L13 -11Z" fill="#8c3b2f"/><path d="M1 -36L13 -11H5Z" fill="#662a20"/><path d="M1 -36V-41" stroke="#e9c46a" stroke-width="2"/><path d="M-3 4V-4a4 4 0 0 1 8 0V4ZM-5 30V20a6 6 0 0 1 12 0V30ZM-21 18V10a3 3 0 0 1 6 0V18Z" fill="#ffd27a"/>', "c1");
+      function cup(x, y, k, a, b) { return '<g transform="translate(' + x + " " + y + ") scale(" + k + ')"><path d="M-8 -1H8V18H-8Z" fill="#faf6ee"/><path d="M2 -1H8V18H2Z" fill="#d5cdc0"/><path d="M-8 0C-20 -12 -6 -22 0 -32C6 -22 20 -12 8 0Z" fill="' + a + '"/><path d="M0 -32C6 -22 20 -12 8 0H3C8 -12 3 -22 0 -32Z" fill="' + b + '"/><path d="M0 -31V-44M-5 -39H5M-3 -34.500L3 -32" stroke="#e9c46a" stroke-width="1.800"/></g>'; }
+      tondo(42, yBot + th + (narrow ? 72 : 78), k0, "#1f5468", cup(-18, -2, .62, "#3f78b5", "#2b5a8d") + cup(18, -2, .62, "#3f78b5", "#2b5a8d") + '<path d="M-28 6H28V32H-28Z" fill="#faf6ee"/><path d="M14 6H28V32H14Z" fill="#d9d1c4"/>' + cup(0, 0, .92, "#e2ae3a", "#b98420") + '<path d="M-6 32V20a6 6 0 0 1 12 0V32ZM-21 22V15a3 3 0 0 1 6 0V22ZM15 22V15a3 3 0 0 1 6 0V22Z" fill="#ffc861"/>', "c2");
+      [yTop - 11, yBot + th].forEach(function (y) { svg.append("rect").attr("x", 0).attr("y", y).attr("width", W).attr("height", 11).attr("rx", 5).style("fill", "#a46a3c"); svg.append("rect").attr("x", 4).attr("y", y + 2).attr("width", W - 8).attr("height", 2).style("fill", "#d29a63"); svg.append("rect").attr("x", 4).attr("y", y + 8).attr("width", W - 8).attr("height", 2).style("fill", "#6f4320"); });
 
       // bande tregue (sopra)
-      bands = svg.append("g").selectAll("g").data(T).join("g").style("opacity", 0);
+      var strato = svg.append("g"); bands = svg.append("g").selectAll("g").data(T).join("g").style("opacity", 0);
       bands.each(function (t) {
         var i0 = GD.findIndex(function (d) { return +d === +t.a; }), i1 = GD.findIndex(function (d) { return +d === +t.b; });
         var g = d3.select(this);
-        g.append("rect").attr("x", i0 * cw + 1).attr("y", yTop - 4).attr("width", (i1 - i0) * cw - 2).attr("height", th + 8).attr("rx", 4).style("fill", "var(--blue-5)");
-        g.append("text").attr("class", "tr").attr("x", i0 * cw + 3).attr("y", yTop + th + 18).text("Tregua " + t.n);
+        g.append("rect").attr("x", i0 * cw + 1).attr("y", yTop - 4).attr("width", (i1 - i0) * cw - 2).attr("height", th + 13).attr("rx", 3).style("fill", "none").style("stroke", "var(--blue)").style("stroke-width", 3);
+        g.append("text").attr("class", "tr").attr("x", i0 * cw + 3).attr("y", yTop + th + 24).text("Tregua " + t.n);
       });
 
       // nastro gregoriano
-      var top = svg.append("g").attr("transform", "translate(0," + yTop + ")");
+      var top = strato.append("g").attr("transform", "translate(0," + yTop + ")");
       var gc = top.selectAll("g").data(GD).join("g").attr("transform", function (d, i) { return "translate(" + i * cw + ",0)"; });
-      gc.append("rect").attr("x", 1).attr("width", cw - 2).attr("height", th).attr("rx", 3).style("fill", "none").style("stroke", "var(--rule)").style("stroke-width", narrow ? 0.6 : 1);
-      gc.append("text").attr("class", "dn").style("font-size", narrow ? "11px" : null).attr("x", cw / 2).attr("y", 22).attr("text-anchor", "middle").text(function (d) { return d.getDate(); });
-      gc.append("text").attr("class", "dm").attr("x", cw / 2).attr("y", 36).attr("text-anchor", "middle").text(function (d, i) { return !narrow || i === 0 || d.getDate() === 1 ? MS[d.getMonth()] : ""; });
+      gc.append("rect").attr("x", 1).attr("width", cw - 2).attr("height", th).style("fill", "#fffaf0").style("stroke", "#d6c6a2").style("stroke-width", .8); gc.append("rect").attr("x", 1).attr("width", cw - 2).attr("height", 7).style("fill", "#2f5fae"); gc.append("path").attr("d", "M1," + th + "h" + (cw - 2) + "l-5,5h" + -(cw - 7) + "z").style("fill", "#d9c9a4");
+      gc.append("text").attr("class", "dn").style("font-size", narrow ? "11px" : null).attr("x", cw / 2).attr("y", 27).attr("text-anchor", "middle").text(function (d) { return d.getDate(); });
+      gc.append("text").attr("class", "dm").attr("x", cw / 2).attr("y", 41).attr("text-anchor", "middle").text(function (d, i) { return !narrow || i === 0 || d.getDate() === 1 ? MS[d.getMonth()] : ""; });
       var ix = GD.findIndex(function (d) { return +d === +xmas; }), io = GD.findIndex(function (d) { return +d === +orth; });
-      top.append("path").attr("class", "star").attr("d", starPath(8)).attr("transform", "translate(" + (ix + .5) * cw + ",-6)").style("fill", "var(--blue-2)");
-      top.append("path").attr("class", "star2").attr("d", starPath(8)).attr("transform", "translate(" + (io + .5) * cw + ",-6)").style("fill", "var(--red)");
+      top.append("path").attr("class", "star").attr("d", starPath(10)).attr("transform", "translate(" + (ix + .5) * cw + ",-12)").style("fill", "#f0b22f").style("stroke", "#8a5f1f");
+      top.append("path").attr("class", "star2").attr("d", starPath(10)).attr("transform", "translate(" + (io + .5) * cw + ",-12)").style("fill", "var(--red)").style("stroke", "#fff");
 
       // nastro giuliano (scorre)
       var jw = svg.append("g").attr("clip-path", "url(#clipJ)");
       jg = jw.append("g").attr("transform", "translate(" + (-OFF * cw) + ",0)");
       var jc = jg.selectAll("g").data(JD).join("g").attr("transform", function (d, i) { return "translate(" + i * cw + "," + yBot + ")"; });
-      jc.append("rect").attr("x", 1).attr("width", cw - 2).attr("height", th).attr("rx", 3).style("fill", "var(--grey-5)").style("opacity", .5);
+      jc.append("rect").attr("x", 1).attr("width", cw - 2).attr("height", th).style("fill", "#f6e8cb").style("stroke", "#cdb487").style("stroke-width", .8); jc.append("rect").attr("x", 1).attr("y", th - 7).attr("width", cw - 2).attr("height", 7).style("fill", "#b5452f");
       jc.append("text").attr("class", "dn").style("font-size", narrow ? "11px" : null).attr("x", cw / 2).attr("y", 22).attr("text-anchor", "middle").text(function (d) { return d.getDate(); });
       jc.append("text").attr("class", "dm").attr("x", cw / 2).attr("y", 36).attr("text-anchor", "middle").text(function (d) { return !narrow || d.getDate() === 1 || d.getDate() === 25 || d.getDate() === 9 ? MS[d.getMonth()] : ""; });
       var jx = JD.findIndex(function (d) { return +d === +xmas; });
-      jg.append("path").attr("d", starPath(8)).attr("transform", "translate(" + (jx + .5) * cw + "," + (yBot + th + 2) + ")").style("fill", "var(--red)");
+      jg.append("path").attr("d", starPath(10)).attr("transform", "translate(" + (jx + .5) * cw + "," + (yBot + th + 13) + ")").style("fill", "var(--red)").style("stroke", "#fff");
 
       // collegamento 25 dic giuliano -> 7 gen gregoriano
       link = svg.append("g").style("opacity", 0);
       var lx = (io + .5) * cw;
-      link.append("line").attr("x1", lx).attr("x2", lx).attr("y1", yTop + th + 4).attr("y2", yBot - 4).style("stroke", "var(--red)").style("stroke-width", 1.5).style("stroke-dasharray", "4 3");
+      link.append("line").attr("x1", lx).attr("x2", lx).attr("y1", yTop + th + 8).attr("y2", yBot - 4).style("stroke", "var(--red)").style("stroke-width", 1.5).style("stroke-dasharray", "4 3");
       var lt = link.append("text").attr("class", "lk").attr("y", yTop + th + gap / 2 + 4).text("25 dicembre giuliano = " + lab(orth));
       lt.attr("x", lx - 6).attr("text-anchor", "end");
 

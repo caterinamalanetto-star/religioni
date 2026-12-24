@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
 <link rel="stylesheet" href="../assets/radar.css">
 <style>
-  #scene svg, #cal svg { display: block; overflow: visible; }
+  #cal svg { display: block; overflow: visible; }
   .status { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 22px 0 6px; min-height: 40px; }
   .st-day { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .st-lab { font-size: 14px; font-weight: 600; text-align: right; }
@@ -23,7 +23,39 @@
   .mon { font-size: 12px; font-weight: 600; fill: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
   .tr-lab { font-size: 12px; font-weight: 600; fill: var(--blue); }
   .tr-sub { font-size: 11px; fill: var(--ink-2); }
-  .scene-lab { font-size: 11px; fill: var(--ink-2); }
+  /* ---------- le tre palle di neve ---------- */
+  .globes { margin: 26px 0 0; }
+  .sec { display: flex; align-items: center; gap: 10px; font: 600 12px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 0; }
+  .sec::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
+  .sec.gap { color: var(--red); }
+  .sec svg { flex: none; }
+  .gl { display: grid; grid-template-columns: minmax(0, 1fr) 224px minmax(0, 1fr); align-items: center; margin: 6px 0 10px; }
+  .gl__btn { grid-column: 2; grid-row: 1; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; display: block; border-radius: 12px; }
+  .gl__btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .gl__btn svg { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 50% 92%; }
+  .gl__btn.shake svg { animation: shake .7s ease-in-out; }
+  @keyframes shake { 0%,100% { transform: rotate(0); } 15% { transform: rotate(-7deg); } 35% { transform: rotate(6deg); } 55% { transform: rotate(-4deg); } 78% { transform: rotate(2deg); } }
+  .gl__txt { grid-row: 1; display: flex; align-items: flex-start; }
+  .gl--l .gl__txt { grid-column: 1; text-align: right; }
+  .gl--r .gl__txt { grid-column: 3; flex-direction: row-reverse; }
+  .gl__body { flex: 1 1 0; min-width: 0; }
+  .gl__lead { flex: 0 0 50px; display: flex; align-items: center; height: 22px; }
+  .gl--r .gl__lead { flex-direction: row-reverse; }
+  .gl__lead i { flex: 1; border-top: 1px solid var(--grey-3); }
+  .gl__lead b { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--ink); font: 700 12px/19px var(--sans); text-align: center; transition: background .3s, color .3s, border-color .3s; }
+  .gl.on .gl__lead b { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .gl--l .gl__lead { padding-left: 8px; } .gl--r .gl__lead { padding-right: 8px; }
+  .tag { display: inline; font: 700 13px/1.65 var(--sans); letter-spacing: .02em; text-transform: uppercase; background: var(--ink); color: var(--bg); padding: 2px 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .gl__when { font-size: 30px; line-height: 1.05; font-weight: 700; letter-spacing: -.03em; margin: 7px 0 4px; font-variant-numeric: tabular-nums; }
+  .gl__det { font-size: 12px; line-height: 1.4; color: var(--ink-2); margin: 0; }
+  @media (max-width: 599px) {
+    .gl { grid-template-columns: minmax(0, 1fr) 138px; }
+    .gl--r { grid-template-columns: 138px minmax(0, 1fr); }
+    .gl--r .gl__btn { grid-column: 1; } .gl--r .gl__txt { grid-column: 2; }
+    .gl__lead { flex: 0 0 30px; } .gl--l .gl__lead { padding-left: 5px; } .gl--r .gl__lead { padding-right: 5px; }
+    .gl__when { font-size: 23px; } .tag { font-size: 11px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .gl__btn.shake svg { animation: none; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
@@ -32,7 +64,7 @@
 <main class="radar">
   <header>
     <h1 class="r-title" id="title">&nbsp;</h1>
-    <p class="r-sub">I cessate il fuoco annunciati dalla Russia e confermati dall'Ucraina tra le feste di fine anno. Premi play o tocca un giorno</p>
+    <p class="r-sub">I cessate il fuoco annunciati dalla Russia e confermati dall'Ucraina tra le feste di fine anno. Tocca una palla di neve per scuoterla, o scorri i giorni</p>
   </header>
 
   <div class="r-big">
@@ -40,18 +72,19 @@
     <span class="r-big__label" id="big-label"></span>
   </div>
 
+  <div class="globes" id="globes"></div>
+
   <div class="status">
     <span class="st-day" id="st-day">&nbsp;</span>
     <span class="st-lab" id="st-lab"></span>
   </div>
-  <div id="scene"></div>
   <div id="cal"></div>
   <button type="button" class="play" id="play">▶ Scorri i giorni</button>
 
   <details class="r-more"><summary>Come leggere i dati</summary><p class="r-note" id="nota"></p></details>
 
   <footer class="r-foot">
-    <span>Fonte: Reuters, 14 dicembre 2026, su annunci del ministero della Difesa russo e del presidente ucraino</span>
+    <span>Fonte: Reuters e Adnkronos, 14 dicembre 2026, su annunci del ministero della Difesa russo e del presidente ucraino</span>
     <span>Elaborazione Radar – QN</span>
   </footer>
 </main>
@@ -77,31 +110,115 @@
 
     d3.select("#title").text("Tre tregue in " + span + " giorni, una per ogni festa");
     d3.select("#big-label").text("cessate il fuoco tra il " + lab(T[0].a) + " e l'" + lab(T[T.length - 1].b) + ", per il Natale occidentale, il Capodanno e il Natale ortodosso");
-    d3.select("#nota").text("La prima tregua va dalle 00:01 del " + lab(T[0].a) + " alle 00:01 del " + lab(T[0].b) + ", ora di Mosca. Per le altre due sono indicati i periodi dal " + lab(T[1].a) + " al " + lab(T[1].b) + " e dal " + lab(T[2].a) + " all'" + lab(T[2].b) + ". Zelensky ha parlato di una tregua completa, lungo il fronte e senza droni e missili. Le tregue precedenti hanno avuto esiti alterni, con accuse reciproche di violazioni. Gli scoppi nell'illustrazione sono simbolici e non rappresentano attacchi reali.");
+    d3.select("#nota").text("Ogni tregua dura 48 ore, dalle 00:01 del primo giorno alle 00:01 dell'ultimo, ora di Mosca (in Italia due ore prima). Zelensky ha parlato di una tregua completa, lungo il fronte e senza droni e missili. Le tregue precedenti hanno avuto esiti alterni, con accuse reciproche di violazioni. Le palle di neve sono illustrazioni simboliche: non raffigurano luoghi reali.");
 
-    var cur = 0, timer = null, sceneSvg, flashes, stars, calSvg;
+    var cur = 0, timer = null, calSvg;
+    // Si parte dal giorno di oggi, se cade nel calendario
+    var oggi = d3.timeDay.floor(new Date()), iOggi = DAYS.findIndex(function (d) { return +d === +oggi; });
+    if (iOggi >= 0) cur = iOggi;
 
-    // ---------- scena ----------
-    var sceneHost = document.getElementById("scene");
-    function buildScene(W) {
-      d3.select(sceneHost).select("svg").remove();
-      var H = W < 520 ? 110 : 140;
-      sceneSvg = d3.select(sceneHost).append("svg").attr("width", W).attr("height", H).attr("role", "img")
-        .attr("aria-label", "Illustrazione della linea del fronte: si spegne nei giorni di tregua");
-      var mid = H * 0.56;
-      var pts = d3.range(0, 41).map(function (i) { return [i / 40 * W, mid + Math.sin(i * 0.9) * 6 + Math.sin(i * 2.3) * 3]; });
-      sceneSvg.append("path").attr("d", d3.line().curve(d3.curveMonotoneX)(pts)).style("fill", "none").style("stroke", "var(--grey-3)").style("stroke-width", 2).style("stroke-dasharray", "6 4");
-      sceneSvg.append("text").attr("class", "scene-lab").attr("x", 0).attr("y", H - 4).text("Linea del fronte");
-      var rnd = d3.randomLcg(7);
-      var F = d3.range(W < 520 ? 9 : 15).map(function (i) { return { x: (i + 0.5) / (W < 520 ? 9 : 15) * W + (rnd() - 0.5) * 20, y: mid + (rnd() - 0.5) * 36, r: 5 + rnd() * 6, ph: rnd() * 6 }; });
-      flashes = sceneSvg.append("g").selectAll("g").data(F).join("g").attr("transform", function (d) { return "translate(" + d.x + "," + d.y + ")"; });
-      flashes.append("path").attr("d", function (d) { var p = []; for (var k = 0; k < 16; k++) { var rr = k % 2 ? d.r * 0.45 : d.r; var a = k / 16 * Math.PI * 2; p.push([Math.cos(a) * rr, Math.sin(a) * rr]); } return "M" + p.join("L") + "Z"; }).style("fill", "var(--red)");
-      flashes.append("circle").attr("r", function (d) { return d.r * 0.3; }).style("fill", "var(--bg)");
-      var S = d3.range(W < 520 ? 6 : 10).map(function (i) { return { x: (i + 0.5) / (W < 520 ? 6 : 10) * W, y: 14 + (i % 3) * 12, r: 5 + (i % 2) * 2 }; });
-      stars = sceneSvg.append("g").selectAll("path").data(S).join("path")
-        .attr("transform", function (d) { return "translate(" + d.x + "," + d.y + ")"; })
-        .attr("d", function (d) { var p = []; for (var k = 0; k < 10; k++) { var rr = k % 2 ? d.r * 0.42 : d.r; var a = -Math.PI / 2 + k / 10 * Math.PI * 2; p.push([Math.cos(a) * rr, Math.sin(a) * rr]); } return "M" + p.join("L") + "Z"; })
-        .style("fill", "var(--blue-3)").style("opacity", 0);
+    // ---------- palle di neve ----------
+    var CX = 112, CY = 98, RR = 86;                       // sfera, nel riquadro 224 x 232
+    function star5(x, y, r, c) { var a = []; for (var k = 0; k < 10; k++) { var q = k % 2 ? r * .42 : r, t = -Math.PI / 2 + k * Math.PI / 5; a.push((x + Math.cos(t) * q).toFixed(1) + "," + (y + Math.sin(t) * q).toFixed(1)); } return '<polygon points="' + a.join(" ") + '" fill="' + c + '"/>'; }
+    function fir(x, y, h, dark, mid, light) {             // abete a strati: ombra, corpo, luce, neve
+      var o = '<rect x="' + (x - h * .05) + '" y="' + (y - h * .12) + '" width="' + h * .1 + '" height="' + h * .14 + '" fill="#5b3a24"/>';
+      [[.08, .36], [.32, .28], [.55, .2]].forEach(function (l, i) {
+        var b = y - h * l[0] - h * .02, w = h * l[1], t = b - h * (.46 - i * .02);
+        o += '<path d="M' + x + ' ' + t + ' Q' + (x + w * .35) + ' ' + (b - h * .16) + ' ' + (x + w) + ' ' + b + ' Q' + (x + w * .5) + ' ' + (b + h * .06) + ' ' + x + ' ' + (b + h * .04) + ' Q' + (x - w * .5) + ' ' + (b + h * .06) + ' ' + (x - w) + ' ' + b + ' Q' + (x - w * .35) + ' ' + (b - h * .16) + ' ' + x + ' ' + t + 'Z" fill="' + mid + '"/>' +
+          '<path d="M' + x + ' ' + t + ' Q' + (x + w * .35) + ' ' + (b - h * .16) + ' ' + (x + w) + ' ' + b + ' Q' + (x + w * .5) + ' ' + (b + h * .06) + ' ' + x + ' ' + (b + h * .04) + 'Z" fill="' + dark + '"/>' +
+          '<path d="M' + (x - w * .86) + ' ' + (b - h * .015) + ' Q' + (x - w * .3) + ' ' + (b - h * .14) + ' ' + (x - w * .06) + ' ' + (t + h * .1) + '" stroke="' + light + '" stroke-width="' + h * .02 + '" fill="none" stroke-linecap="round"/>';
+      });
+      return o;
+    }
+    function win(x, y, w, h) { return '<path d="M' + (x - w / 2) + ' ' + (y + h) + 'V' + y + 'a' + w / 2 + ' ' + w / 2 + ' 0 0 1 ' + w + ' 0V' + (y + h) + 'Z" fill="#ffd27a" stroke="#8a5a2b" stroke-width="1.2"/>'; }
+    var SCENE = [
+      // 1. Natale occidentale: abete addobbato e chiesa con la guglia
+      function () {
+        var o = '<g><path d="M146 84h22v62h-22z" fill="#d9c7a8"/><path d="M160 84h8v62h-8z" fill="#bda785"/><path d="M143 86L157 42L171 86Z" fill="#8c3b2f"/><path d="M157 42L171 86H160Z" fill="#6f2c23"/><path d="M157 42V30M152.500 35h9" stroke="#e9c46a" stroke-width="2.200" stroke-linecap="round"/><path d="M164 106L182 118V148H146V118Z" fill="#e7d8bd"/><path d="M142 121L165 100L190 121" fill="none" stroke="#f7fbff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>' + win(157, 94, 7, 8) + win(164, 126, 9, 20) + '</g>';
+        o += fir(47, 150, 46, "#214f45", "#2d6757", "#dfeef0") + fir(94, 162, 122, "#1f5a3a", "#2f7a4c", "#e6f3ee");
+        o += '<path d="M76 101q18 13 37 1M67 126q27 17 54 1M57 150q37 14 76 0" fill="none" stroke="#e9c46a" stroke-width="2"/>';
+        [[84, 92, "#d1452f"], [103, 96, "#e9c46a"], [77, 116, "#e9c46a"], [95, 119, "#d1452f"], [113, 117, "#f3efe6"], [68, 142, "#d1452f"], [87, 146, "#f3efe6"], [106, 146, "#e9c46a"], [123, 141, "#d1452f"]].forEach(function (b) { o += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="4.200" fill="' + b[2] + '"/><circle cx="' + (b[0] - 1.3) + '" cy="' + (b[1] - 1.4) + '" r="1.200" fill="#fff" opacity=".8"/>'; });
+        return o + star5(94, 45, 10, "#ffd45e");
+      },
+      // 2. Capodanno: torre con l'orologio quasi a mezzanotte e fuochi d'artificio
+      function () {
+        var o = "";
+        [[58, 58, 20, "#ff8b6b"], [168, 48, 17, "#ffd45e"], [172, 92, 12, "#9fd0ff"]].forEach(function (f) { for (var k = 0; k < 14; k++) { var a = k / 14 * Math.PI * 2, c = Math.cos(a), q = Math.sin(a); o += '<path d="M' + (f[0] + c * f[2] * .3) + ' ' + (f[1] + q * f[2] * .3) + 'L' + (f[0] + c * f[2] * .82) + ' ' + (f[1] + q * f[2] * .82) + '" stroke="' + f[3] + '" stroke-width="1.800" stroke-linecap="round"/><circle cx="' + (f[0] + c * f[2]) + '" cy="' + (f[1] + q * f[2]) + '" r="1.500" fill="' + f[3] + '"/>'; } });
+        [[36, 118, 26, 40, "#8c6a5a", "#6f5146"], [60, 126, 24, 32, "#c79a6b", "#a97f55"], [140, 122, 26, 36, "#b9745a", "#9a5c46"], [165, 130, 24, 28, "#d8b98a", "#b79a6e"]].forEach(function (h) { o += '<rect x="' + h[0] + '" y="' + h[1] + '" width="' + h[2] + '" height="' + h[3] + '" fill="' + h[4] + '"/><rect x="' + (h[0] + h[2] * .68) + '" y="' + h[1] + '" width="' + h[2] * .32 + '" height="' + h[3] + '" fill="' + h[5] + '"/><path d="M' + (h[0] - 3) + ' ' + (h[1] + 1) + 'L' + (h[0] + h[2] / 2) + ' ' + (h[1] - 14) + 'L' + (h[0] + h[2] + 3) + ' ' + (h[1] + 1) + 'Z" fill="#f3f8fc"/><rect x="' + (h[0] + 5) + '" y="' + (h[1] + 8) + '" width="5" height="7" fill="#ffd27a"/><rect x="' + (h[0] + 13) + '" y="' + (h[1] + 8) + '" width="5" height="7" fill="#ffd27a"/>'; });
+        o += '<path d="M88 74h48v88H88z" fill="#e2cda6"/><path d="M121 74h15v88h-15z" fill="#c3aa80"/><path d="M84 70h56v8H84z" fill="#a4834f"/><path d="M84 122h56v5H84z" fill="#a4834f"/><path d="M86 70L112 28L138 70Z" fill="#35577d"/><path d="M112 28L138 70H118Z" fill="#26415f"/><path d="M112 29V17" stroke="#e9c46a" stroke-width="2.200" stroke-linecap="round"/><circle cx="112" cy="17" r="2.800" fill="#e9c46a"/><path d="M86 70L99 49" stroke="#f3f8fc" stroke-width="4" stroke-linecap="round"/>' + win(112, 138, 14, 22);
+        o += '<circle cx="112" cy="99" r="20" fill="#8a6a35"/><circle cx="112" cy="99" r="17" fill="#fffaf0"/>';
+        for (var k = 0; k < 12; k++) { var a = k / 12 * Math.PI * 2, r1 = k % 3 ? 14 : 12.5; o += '<path d="M' + (112 + Math.sin(a) * r1) + ' ' + (99 - Math.cos(a) * r1) + 'L' + (112 + Math.sin(a) * 15.5) + ' ' + (99 - Math.cos(a) * 15.5) + '" stroke="#3b2c18" stroke-width="' + (k % 3 ? 1 : 1.8) + '"/>'; }
+        return o + '<path d="M112 99L111.300 90.500" stroke="#1a1a1a" stroke-width="2.800" stroke-linecap="round"/><path d="M112 99L108.700 86.500" stroke="#d1452f" stroke-width="1.900" stroke-linecap="round"/><circle cx="112" cy="99" r="2" fill="#1a1a1a"/>';
+      },
+      // 3. Natale ortodosso: chiesa bianca con le cupole a cipolla
+      function () {
+        function cross(x, y, k) { return '<path d="M' + x + ' ' + y + 'v' + (-17 * k) + 'M' + (x - 2.5 * k) + ' ' + (y - 14 * k) + 'h' + 5 * k + 'M' + (x - 5 * k) + ' ' + (y - 10.5 * k) + 'h' + 10 * k + 'M' + (x - 3 * k) + ' ' + (y - 6 * k) + 'l' + 6 * k + ' ' + 2.6 * k + '" stroke="#e9c46a" stroke-width="' + 1.7 * k + '" stroke-linecap="round" fill="none"/>'; }
+        function dome(x, y, k, c, d, l) {
+          return '<rect x="' + (x - 9 * k) + '" y="' + (y - 1) + '" width="' + 18 * k + '" height="' + 20 * k + '" fill="#f4efe6"/><rect x="' + (x + 3 * k) + '" y="' + (y - 1) + '" width="' + 6 * k + '" height="' + 20 * k + '" fill="#d5cdc0"/><rect x="' + (x - 1.7 * k) + '" y="' + (y + 5 * k) + '" width="' + 3.4 * k + '" height="' + 9 * k + '" rx="1.700" fill="#ffd27a"/>' +
+            '<path d="M' + (x - 9 * k) + ' ' + y + 'C' + (x - 22 * k) + ' ' + (y - 13 * k) + ' ' + (x - 7 * k) + ' ' + (y - 25 * k) + ' ' + x + ' ' + (y - 36 * k) + 'C' + (x + 7 * k) + ' ' + (y - 25 * k) + ' ' + (x + 22 * k) + ' ' + (y - 13 * k) + ' ' + (x + 9 * k) + ' ' + y + 'Z" fill="' + c + '"/>' +
+            '<path d="M' + x + ' ' + (y - 36 * k) + 'C' + (x + 7 * k) + ' ' + (y - 25 * k) + ' ' + (x + 22 * k) + ' ' + (y - 13 * k) + ' ' + (x + 9 * k) + ' ' + y + 'H' + (x + 3 * k) + 'C' + (x + 9 * k) + ' ' + (y - 13 * k) + ' ' + (x + 3 * k) + ' ' + (y - 25 * k) + ' ' + x + ' ' + (y - 36 * k) + 'Z" fill="' + d + '"/>' +
+            '<path d="M' + (x - 9 * k) + ' ' + (y - 7 * k) + 'q0 ' + (-8 * k) + ' ' + 5 * k + ' ' + (-14 * k) + '" stroke="' + l + '" stroke-width="' + 2.4 * k + '" stroke-linecap="round" fill="none"/>' + cross(x, y - 34 * k, k);
+        }
+        var o = fir(40, 152, 52, "#214f45", "#2d6757", "#dfeef0") + fir(184, 152, 48, "#214f45", "#2d6757", "#dfeef0");
+        o += dome(74, 98, .72, "#3f78b5", "#2b5a8d", "#a9cdf0") + dome(150, 98, .72, "#3f78b5", "#2b5a8d", "#a9cdf0") + dome(112, 82, 1.12, "#e2ae3a", "#bb8622", "#fbe3a0");
+        o += '<path d="M60 110h104v50H60z" fill="#faf6ee"/><path d="M142 110h22v50h-22z" fill="#d9d1c4"/><path d="M60 110a13 13 0 0 1 26 0a13 13 0 0 1 26 0a13 13 0 0 1 26 0a13 13 0 0 1 26 0Z" fill="#faf6ee"/><path d="M57 110a13 13 0 0 1 29 0a13 13 0 0 1 26 0a13 13 0 0 1 26 0a13 13 0 0 1 29 0" fill="none" stroke="#7fa8cf" stroke-width="2.400"/><path d="M58 114h108" stroke="#c9bda9" stroke-width="2"/>';
+        return o + win(76, 126, 9, 14) + win(148, 126, 9, 14) + '<path d="M100 160V134a12 12 0 0 1 24 0V160Z" fill="#8a5a2b"/><path d="M103 160V135a9 9 0 0 1 18 0V160Z" fill="#ffc861"/><path d="M112 126V160" stroke="#8a5a2b" stroke-width="1.500"/>';
+      }
+    ];
+    var SKY = [["#16305c", "#5c86bd"], ["#1d1b4a", "#7a5a9e"], ["#1b4560", "#8fc0cf"]];
+    function globeSVG(i) {
+      var c = "gl" + i;
+      return '<svg viewBox="0 0 224 232" aria-hidden="true"><defs>' +
+        '<linearGradient id="' + c + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + SKY[i][0] + '"/><stop offset="1" stop-color="' + SKY[i][1] + '"/></linearGradient>' +
+        '<linearGradient id="' + c + 'b" x1="0" x2="1"><stop offset="0" stop-color="#7a4a28"/><stop offset=".3" stop-color="#a46a3c"/><stop offset="1" stop-color="#4f2d17"/></linearGradient>' +
+        '<radialGradient id="' + c + 'v" cx=".42" cy=".36" r=".64"><stop offset=".68" stop-color="#0a1830" stop-opacity="0"/><stop offset="1" stop-color="#0a1830" stop-opacity=".42"/></radialGradient>' +
+        '<clipPath id="' + c + 'c"><circle cx="' + CX + '" cy="' + CY + '" r="' + RR + '"/></clipPath></defs>' +
+        '<ellipse cx="112" cy="219" rx="92" ry="9" fill="#000" opacity=".13"/>' +
+        '<g clip-path="url(#' + c + 'c)"><rect width="224" height="200" fill="url(#' + c + 's)"/>' +
+        '<path d="M0 142Q50 118 104 138T224 130V200H0Z" fill="#c9dcec"/>' + SCENE[i]() +
+        '<path d="M0 156Q60 144 112 157T224 150V200H0Z" fill="#f6fafd"/><path d="M40 172Q100 160 180 174" stroke="#d3e2ee" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+        '<g class="snow"></g></g>' +
+        '<circle cx="' + CX + '" cy="' + CY + '" r="' + RR + '" fill="url(#' + c + 'v)"/><circle cx="' + CX + '" cy="' + CY + '" r="' + RR + '" fill="none" stroke="#a9c3da" stroke-width="2.500"/>' +
+        '<path d="M43 78A74 74 0 0 1 88 28" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".6"/><circle cx="41" cy="95" r="3.500" fill="#fff" opacity=".6"/>' +
+        '<path d="M52 170Q112 190 172 170L178 184Q112 206 46 184Z" fill="#d9a441"/><path d="M52 170Q112 190 172 170L174 175Q112 196 50 175Z" fill="#f0cd7c"/>' +
+        '<path d="M46 184Q112 206 178 184L190 212Q112 236 34 212Z" fill="url(#' + c + 'b)"/><path d="M36 207Q112 231 188 207" stroke="#c58c56" stroke-width="1.500" fill="none" opacity=".7"/>' +
+        '<path d="M84 201Q112 206 140 201L142 215Q112 221 82 215Z" fill="#f0cd7c" stroke="#8a6a35" stroke-width="1"/><text x="112" y="215" text-anchor="middle" style="font:700 10px var(--sans);fill:#4a3210">' + T[i].a.getFullYear() + "</text></svg>";
+    }
+    var ABB = MESI.map(function (m) { return m.slice(0, 3); });
+    function quando(t) { return t.a.getMonth() === t.b.getMonth() ? t.a.getDate() + "-" + t.b.getDate() + " " + MESI[t.a.getMonth()].slice(0, 3) : t.a.getDate() + " " + ABB[t.a.getMonth()] + " - " + t.b.getDate() + " " + ABB[t.b.getMonth()]; }
+    var EXTRA = ["", "", ". Il 7 gennaio è il 25 dicembre del calendario giuliano"];
+    var DET = T.map(function (t, i) { return "Dalle 00:01 del " + t.a.getDate() + " alle 00:01 " + (t.b.getDate() === 8 ? "dell'" : "del ") + t.b.getDate() + ", ora di Mosca" + EXTRA[i]; });
+    var html = '';
+    T.forEach(function (t, i) {
+      if (i) { var g = d3.timeDay.count(T[i - 1].b, t.a); html += '<p class="sec gap"><svg width="12" height="12" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-8L2-2.500 8 0 2 2.500 0 8-2 2.500-8 0-2-2.500Z" fill="currentColor"/></svg>' + g + " giorni senza tregua</p>"; }
+      html += '<div class="gl gl--' + (i % 2 ? "r" : "l") + '" data-i="' + i + '"><div class="gl__txt"><div class="gl__body"><span class="tag">' + t.occ + '</span><p class="gl__when">' + quando(t) + '</p><p class="gl__det">' + DET[i] + '</p></div><span class="gl__lead" aria-hidden="true"><i></i><b>' + t.n + '</b></span></div>' +
+        '<button type="button" class="gl__btn" aria-label="Tregua ' + t.n + ", " + t.occ + ", " + quando(t) + '. Scuoti la palla di neve">' + globeSVG(i) + "</button></div>";
+    });
+    d3.select("#globes").html(html);
+    var rnd = d3.randomLcg(11), flakes = [];
+    d3.selectAll(".gl").each(function (_, i) {
+      var g = d3.select(this).select(".snow");
+      flakes.push(d3.range(46).map(function () {
+        var a = rnd() * Math.PI * 2, q = Math.sqrt(rnd()) * RR, f = { x: CX + Math.cos(a) * q, y: CY + Math.sin(a) * q, r: .9 + rnd() * 1.7, v: 7 + rnd() * 10, p: rnd() * 6, vx: 0, vy: 0 };
+        f.el = g.append("circle").attr("r", f.r).attr("cx", f.x).attr("cy", f.y).style("fill", "#fff").style("opacity", .92).node(); return f;
+      }));
+    });
+    function shake(i) {
+      flakes[i].forEach(function (f) { f.vx = (Math.random() - .5) * 420; f.vy = -60 - Math.random() * 260; });
+      var b = d3.selectAll(".gl__btn").nodes()[i]; b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+    }
+    d3.selectAll(".gl__btn").on("click", function () { var i = +this.parentNode.getAttribute("data-i"); stop(); setDay(DAYS.findIndex(function (d) { return +d === +T[i].a; }), true); if (!R.reduced) shake(i); });
+    if (!R.reduced) {
+      var prev = 0;
+      d3.timer(function (el) {
+        var dt = Math.min(.05, (el - prev) / 1000); prev = el;
+        flakes.forEach(function (L) { L.forEach(function (f) {
+          f.x += (f.vx + Math.sin(el / 900 + f.p) * 5) * dt; f.y += (f.vy + f.v) * dt; f.vx *= 1 - 1.6 * dt; f.vy *= 1 - 1.8 * dt;
+          var dx = f.x - CX, dy = f.y - CY, q = Math.sqrt(dx * dx + dy * dy);
+          if (q > RR) { if (dy > 0 && Math.abs(f.vy) < 25) { var w = (Math.random() - .5) * 1.7 * RR; f.x = CX + w; f.y = CY - Math.sqrt(RR * RR - w * w) + 1; f.vx = f.vy = 0; } else { f.x = CX + dx / q * (RR - 1); f.y = CY + dy / q * (RR - 1); f.vx *= -.5; f.vy *= -.5; } }
+          f.el.setAttribute("cx", f.x.toFixed(1)); f.el.setAttribute("cy", f.y.toFixed(1));
+        }); });
+      });
     }
 
     // ---------- calendario ----------
@@ -149,15 +266,11 @@
       else if (e) { txt = "Fine della tregua " + e.n; cls = "off"; }
       else { txt = "Nessuna tregua"; cls = "off"; }
       d3.select("#st-lab").attr("class", "st-lab " + cls).text(txt);
-      flashes.interrupt().transition().duration(anim ? 300 : 0).style("opacity", t ? 0 : 1);
-      stars.interrupt().transition().duration(anim ? 400 : 0).style("opacity", t ? 1 : 0);
-      quiet = !!t;
+      var prevOn = d3.select(".gl.on").node();
+      d3.selectAll(".gl").classed("on", function (_, k) { return !!t && T[k] === t; });
+      var now = d3.select(".gl.on").node();
+      if (timer && now && now !== prevOn && !R.reduced) shake(T.indexOf(t));
     }
-    var quiet = false;
-    if (!R.reduced) d3.timer(function (el) {
-      if (!flashes || quiet) return;
-      flashes.attr("transform", function (d) { var s = 0.55 + 0.45 * Math.abs(Math.sin(el / 380 + d.ph)); return "translate(" + d.x + "," + d.y + ") scale(" + s + ")"; });
-    });
 
     function stop() { if (timer) { timer.stop(); timer = null; d3.select("#play").text("▶ Scorri i giorni"); } }
     function play() {
@@ -169,12 +282,7 @@
     }
     d3.select("#play").on("click", play);
 
-    var started = false;
-    R.responsive(sceneHost, function (W, phase) {
-      buildScene(W); buildCal(W);
-      setDay(cur, false);
-      if (phase === "play" && !started && !R.reduced) { started = true; setTimeout(play, 500); }
-    });
+    R.responsive(calHost, function (W) { buildCal(W); setDay(cur, false); });
     R.countUp(d3.select("#big-num"), T.length, function (v) { return R.fmt(v, 0); }, "play");
   }).catch(function (e) { R.fail("#cal", e); });
 })();

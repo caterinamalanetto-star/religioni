@@ -83,35 +83,38 @@
     d3.select("#back").on("click", function () { manual = null; d3.select(this).attr("aria-pressed", "true").text("Adesso"); tick(); });
 
     function scene(W) {
-      var H = W < 520 ? 200 : 250, rnd = d3.randomLcg(4);
+      var H = W < 520 ? 230 : 300, rnd = d3.randomLcg(4);
       d3.select("#scene").select("svg").remove();
-      var s = d3.select("#scene").append("svg").attr("width", W).attr("height", H).attr("viewBox", "0 0 " + W + " " + H).style("overflow", "hidden").attr("role", "img").attr("aria-label", "Lanterna nella neve davanti a una linea di colline. Si accende nei periodi di tregua previsti");
+      var s = d3.select("#scene").append("svg").attr("width", W).attr("height", H).attr("viewBox", "0 0 " + W + " " + H).style("overflow", "hidden").style("border-radius", "6px").attr("role", "img").attr("aria-label", "Lanterna nella neve davanti a una linea di colline. Si accende nei periodi di tregua previsti");
       var df = s.append("defs"), g = df.append("radialGradient").attr("id", "gl");
-      [[0, .75], [.35, .3], [1, 0]].forEach(function (o) { g.append("stop").attr("offset", o[0]).style("stop-color", "var(--blue-4)").style("stop-opacity", o[1]); });
+      [[0, .95], [.3, .45], [1, 0]].forEach(function (o) { g.append("stop").attr("offset", o[0]).style("stop-color", "#ffc25a").style("stop-opacity", o[1]); });
+      s.append("g").html('<defs><linearGradient id="notte" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a3a"/><stop offset=".75" stop-color="#3f5d94"/><stop offset="1" stop-color="#7f93bb"/></linearGradient><radialGradient id="lampo"><stop offset="0" stop-color="#ffb27a"/><stop offset=".4" stop-color="#f0603a" stop-opacity=".7"/><stop offset="1" stop-color="#f0603a" stop-opacity="0"/></radialGradient><linearGradient id="ottone" x1="0" x2="1"><stop offset="0" stop-color="#8a5f1f"/><stop offset=".3" stop-color="#f0cd7c"/><stop offset=".6" stop-color="#c99a3d"/><stop offset="1" stop-color="#6d4812"/></linearGradient></defs><rect width="' + W + '" height="' + H + '" fill="url(#notte)"/>' + d3.range(46).map(function () { return '<circle cx="' + rnd() * W + '" cy="' + rnd() * H * .45 + '" r="' + (.5 + rnd()) + '" fill="#eaf0ff" opacity="' + (.4 + rnd() * .6) + '"/>'; }).join("") + '<circle cx="' + W * .84 + '" cy="' + H * .19 + '" r="17" fill="#f3ead2"/><circle cx="' + (W * .84 + 7) + '" cy="' + (H * .19 - 4) + '" r="15" fill="#15244a"/>');
       function hill(y, a, f, p) { var o = "M0," + H; for (var x = 0; x <= W; x += 8) o += "L" + x + "," + (y + Math.sin(x / f + p) * a + Math.sin(x / f * 2.3 + p) * a * .35).toFixed(1); return o + "L" + W + "," + H + "Z"; }
-      var fl = s.append("g").selectAll("path").data(d3.range(13)).join("path").attr("transform", function (i) { return "translate(" + ((i + .5) / 13 * W + (rnd() - .5) * 24) + "," + H * (.36 + rnd() * .15) + ")"; }).attr("d", function () { var r = 9 + rnd() * 14, o = []; for (var q = 0; q < 20; q++) { var z = q % 2 ? r * .4 : r * (.75 + rnd() * .5); o.push([Math.cos(q * Math.PI / 10) * z, Math.sin(q * Math.PI / 10) * z]); } return "M" + o.join("L") + "Z"; }).style("fill", "var(--red)");
-      s.append("path").attr("d", hill(H * .56, 11, 95, 1)).style("fill", "var(--grey-4)");
-      s.append("path").attr("d", hill(H * .68, 9, 70, 3)).style("fill", "var(--grey-5)");
-      // alberi spogli
-      d3.range(7).forEach(function (i) { var x = (i + .3 + rnd() * .4) / 7 * W; if (Math.abs(x - W / 2) < 80) return; var h = 28 + rnd() * 24, y = H * .78, d = "M0,0V-" + h; [.45, .62, .8].forEach(function (q, j) { var e = (j % 2 ? 1 : -1) * h * .24; d += "M0,-" + h * q + "L" + e + ",-" + h * (q + .2); }); s.append("path").attr("d", d).attr("transform", "translate(" + x + "," + y + ")").style("stroke", "var(--grey-3)").style("stroke-width", 1.6).style("fill", "none"); });
+      var fl = s.append("g").selectAll("circle").data(d3.range(13)).join("circle").attr("cx", function (i) { return (i + .5) / 13 * W + (rnd() - .5) * 24; }).attr("cy", function () { return H * (.5 + rnd() * .08); }).attr("r", function () { return 20 + rnd() * 26; }).style("fill", "url(#lampo)");
+      s.append("path").attr("d", hill(H * .56, 11, 95, 1)).style("fill", "#5b76a8");
+      s.append("path").attr("d", hill(H * .68, 9, 70, 3)).style("fill", "#9db3d3");
+      function abete(x, y, h) { var o = '<path d="M' + (x - 2) + " " + (y - 6) + "h4v8h-4Z" + '" fill="#4a2f1c"/>'; [[.06, .3], [.34, .23], [.6, .16]].forEach(function (l) { var b = y - h * l[0], w = h * l[1], t = b - h * .42; o += '<path d="M' + x + " " + t + "L" + (x + w) + " " + b + "Q" + x + " " + (b + 5) + " " + (x - w) + " " + b + 'Z" fill="#2b5a4c"/><path d="M' + x + " " + t + "L" + (x + w) + " " + b + "Q" + (x + w * .4) + " " + (b + 3) + " " + x + " " + (b + 2) + 'Z" fill="#1d4238"/><path d="M' + x + " " + t + "L" + (x - w) + " " + b + "Q" + (x - w * .4) + " " + (b - h * .1) + " " + x + " " + (t + h * .12) + 'Z" fill="#f3f8fd"/>'; }); return o; }
+      // abeti innevati
+      var ab = ""; d3.range(W < 520 ? 7 : 12).forEach(function (i, q, A) { var x = (i + .2 + rnd() * .6) / A.length * W, h = 40 + rnd() * 40; if (Math.abs(x - W / 2) < 70) return; ab += abete(x, H * (.76 + rnd() * .07), h); }); s.append("g").html(ab);
       var cx = W / 2, by = H * .93, glow = s.append("circle").attr("cx", cx).attr("cy", by - 52).attr("r", H * .72).style("fill", "url(#gl)");
-      s.append("path").attr("d", hill(H * .86, 5, 120, 2)).style("fill", "var(--bg)").style("stroke", "var(--grey-5)");
+      s.append("path").attr("d", hill(H * .86, 5, 120, 2)).style("fill", "#f4f8fc"); var alone = s.append("ellipse").attr("cx", cx).attr("cy", by + 2).attr("rx", 120).attr("ry", 13).style("fill", "#ffd88a");
       var l = s.append("g").attr("transform", "translate(" + cx + "," + by + ")");
-      var glass = l.append("rect").attr("x", -24).attr("y", -82).attr("width", 48).attr("height", 70).style("fill", "var(--blue-5)");
-      l.append("rect").attr("x", -8).attr("y", -38).attr("width", 16).attr("height", 26).style("fill", "var(--bg)").style("stroke", "var(--ink)");
-      var fm = l.append("g").attr("transform", "translate(0,-40)"), f1 = fm.append("path").attr("d", "M0,0C-10,-7 -7,-17 0,-31C7,-17 10,-7 0,0Z").style("fill", "var(--blue-2)"); fm.append("path").attr("d", "M0,-1C-5,-5 -3,-10 0,-17C3,-10 5,-5 0,-1Z").style("fill", "var(--bg)");
-      var smoke = l.append("path").style("fill", "none").style("stroke", "var(--grey-3)").style("stroke-width", 1.6);
-      l.append("path").attr("d", "M-28,-12H28V-4H-28ZM-28,-90H28L16,-104H-16ZM-28,-90V-82H28V-90ZM-26,-82V-12M26,-82V-12M0,-104V-110").style("fill", "var(--ink)").style("stroke", "var(--ink)").style("stroke-width", 3);
-      l.append("circle").attr("cy", -119).attr("r", 9).style("fill", "none").style("stroke", "var(--ink)").style("stroke-width", 3);
+      l.append("ellipse").attr("cy", 3).attr("rx", 44).attr("ry", 7).style("fill", "#5f7299").style("opacity", .45);
+      l.append("path").attr("d", "M-27,-84H27V-12H-27Z").style("fill", "#24324f");
+      var glass = l.append("rect").attr("x", -25).attr("y", -84).attr("width", 50).attr("height", 72).style("fill", "#ffce72");
+      l.append("g").html('<path d="M-10 -14V-38Q-10 -42 0 -42Q10 -42 10 -38V-14Z" fill="#fbf1d8"/><path d="M3 -42Q10 -42 10 -38V-14H4Z" fill="#dcc99c"/><ellipse cy="-39.500" rx="10" ry="2.800" fill="#fffaf0"/><path d="M-10 -38q0 13 3 13q2 0 2 -8q1 -3 2 0q0 5 2 5q2 0 2 -9" fill="#fffaf0"/><path d="M0 -39V-45" stroke="#3b2a1a" stroke-width="1.600"/>');
+      var fm = l.append("g").attr("transform", "translate(0,-40)"); fm.append("path").attr("d", "M0,0C-10,-7 -7,-17 0,-31C7,-17 10,-7 0,0Z").style("fill", "#f58a1f"); fm.append("path").attr("d", "M0,-1C-6,-6 -4,-13 0,-21C4,-13 6,-6 0,-1Z").style("fill", "#fff0b0");
+      var smoke = l.append("path").style("fill", "none").style("stroke", "#aebad2").style("stroke-width", 1.6);
+      l.append("g").html('<path d="M-20 -80L-9 -80L-20 -40Z" fill="#fff" opacity=".35"/><path d="M-27 -84V-12M27 -84V-12" stroke="url(#ottone)" stroke-width="5"/><path d="M-26 -84V-12M9.500 -84V-12M-9.500 -84V-12M28 -84V-12" stroke="#8a5f1f" stroke-width="1.500"/><path d="M-34 -13H34L31 -2H-31Z" fill="url(#ottone)"/><path d="M-36 -2H36V4H-36Z" fill="url(#ottone)"/><path d="M-36 4H36" stroke="#6d4812" stroke-width="1.500"/><path d="M-33 -91H33V-83H-33Z" fill="url(#ottone)"/><path d="M-32 -91Q-22 -110 -9 -113H9Q22 -110 32 -91Z" fill="url(#ottone)"/><path d="M-14 -103h28M-20 -98h40" stroke="#6d4812" stroke-width="1.500" opacity=".6"/><path d="M-7 -120H7V-112H-7Z" fill="url(#ottone)"/><circle cy="-131" r="11" fill="none" stroke="#6d4812" stroke-width="4.500"/><circle cy="-131" r="11" fill="none" stroke="#e2b65a" stroke-width="2.500"/><path d="M-33 -90Q-23 -112 -6 -114H8Q3 -106 -4 -108Q-10 -100 -17 -102Q-24 -94 -33 -90Z" fill="#f7fbff"/><path d="M-58 8Q-34 -6 -12 4Q14 -5 34 3Q52 -2 62 9Q0 18 -58 8Z" fill="#f4f8fc"/>');
       var sn = d3.range(W < 520 ? 45 : 85).map(function () { return { x: rnd() * W, y: rnd() * H, r: .8 + rnd() * 1.9, v: 9 + rnd() * 20, p: rnd() * 6 }; });
-      var sc = s.append("g").selectAll("circle").data(sn).join("circle").attr("r", function (d) { return d.r; }).style("fill", "var(--blue-3)").style("opacity", .55);
-      S = { fl: fl, glow: glow, glass: glass, fm: fm, smoke: smoke, sn: sc, H: H, W: W };
+      var sc = s.append("g").selectAll("circle").data(sn).join("circle").attr("r", function (d) { return d.r; }).style("fill", "#fff").style("opacity", .85);
+      S = { alone: alone, fl: fl, glow: glow, glass: glass, fm: fm, smoke: smoke, sn: sc, H: H, W: W };
     }
     function anim(el) {
       if (!S) return;
       var still = R.reduced; k += ((lit ? 1 : 0) - k) * (still ? 1 : .05); var e = still ? 0 : el;
       S.fl.style("opacity", function (i) { return (1 - k) * (still ? .3 : Math.pow(Math.max(0, Math.sin(e / 520 + i * 2.4)), 6) * .75); });
-      S.glow.style("opacity", k * (.86 + .14 * Math.sin(e / 190))); S.glass.style("opacity", .25 + k * .75);
+      S.glow.style("opacity", k * (.86 + .14 * Math.sin(e / 190))); S.glass.style("opacity", .08 + k * .92); S.alone.style("opacity", k * .75);
       S.fm.style("opacity", k).attr("transform", "translate(0,-40) scale(" + (1 + .07 * Math.sin(e / 90)) * Math.max(.01, k) + "," + (1 + .1 * Math.sin(e / 130)) * Math.max(.01, k) + ") rotate(" + 3 * Math.sin(e / 210) + ")");
       var p = "M0,-40"; for (var q = 1; q < 9; q++) p += "L" + (Math.sin(e / 500 + q * .8) * q * .7).toFixed(1) + "," + (-40 - q * 4.6); S.smoke.attr("d", p).style("opacity", (1 - k) * .7);
       S.sn.attr("cx", function (d) { return d.x + Math.sin(e / 1300 + d.p) * 9; }).attr("cy", function (d) { return (d.y + e / 1000 * d.v) % S.H; });
