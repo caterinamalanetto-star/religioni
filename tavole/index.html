@@ -9,94 +9,161 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
 <link rel="stylesheet" href="../assets/radar.css">
 <style>
-  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; align-items: center; }
-  .btns button, .btns select { font: 500 13px/1.2 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 999px; padding: 9px 13px; cursor: pointer; }
-  .btns button[aria-pressed="true"], .btns button.main { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+  .btns button { font: 500 13px/1.2 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 999px; padding: 9px 13px; cursor: pointer; }
+  .btns button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   svg { display: block; overflow: visible; }
-  #tb { margin-top: 14px; }
-  .hot { cursor: pointer; } .hot:focus { outline: none; } .hot .ring { fill: none; stroke: var(--red); stroke-width: 2; } .hot:focus-visible .ring { stroke-width: 4; }
-  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0 0; min-height: 150px; }
-  .cmp div { border-top: 2px solid var(--blue-2); padding-top: 8px; opacity: .55; transition: opacity .4s; } .cmp div + div { border-color: var(--red); } .cmp div.on { opacity: 1; }
-  .cmp b { font-size: 13px; display: block; margin-bottom: 4px; } .cmp p { font-size: 15px; line-height: 1.45; margin: 0; }
-  .ob { font-family: var(--serif); font-size: 25px; font-weight: 700; margin: 16px 0 0; }
+  #tb { margin: 12px 0 0; }
+  .pz { cursor: pointer; outline: none; }
+  .pz .in { transition: transform .35s cubic-bezier(.3, 1.5, .5, 1), opacity .3s; }
+  .pz:hover .in { transform: scale(1.06); }
+  .pz.off .in { opacity: .8; filter: saturate(.3) brightness(1.06); } .pz.off:hover .in { opacity: 1; filter: none; }
+  .pz.sel .in { transform: scale(1.13); }
+  .pz .mk circle { fill: #fff; stroke: #1a1a1a; stroke-width: 1.5; transition: fill .2s; } .pz .mk path { stroke: #1a1a1a; stroke-width: 2; stroke-linecap: round; transition: transform .25s; }
+  .pz.sel .mk circle { fill: #1a1a1a; } .pz.sel .mk path { stroke: #fff; } .pz.sel .mk .v { transform: scaleY(0); }
+  .pz.fin .in, .pz.fin:hover .in, .pz.fin.sel .in, .pz.fin.off .in { transform: none; opacity: 1; filter: none; }
+  .fin .astro { transition: transform .4s cubic-bezier(.3, 1.5, .5, 1); } .fin:hover .astro { transform: scale(1.15); } .fin.sel .astro { transform: scale(1.45); }
+  .fin .telaio { transition: stroke .3s; } .fin.sel .telaio { stroke: #ffd45e; }
+  .fiocchi { animation: neve 7s linear infinite; } .fiocchi + .fiocchi { animation-duration: 11s; } @keyframes neve { to { transform: translateY(130px); } }
+  .pz:focus-visible .mk circle { stroke: var(--blue); stroke-width: 4; }
+  .hint { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; }
+  .card { border-top: 2px solid var(--ink); margin: 10px 0 0; padding: 12px 0 0; min-height: 156px; }
+  .card h2 { font-family: var(--serif); font-size: 27px; line-height: 1.1; font-weight: 700; margin: 0 0 10px; }
+  .card .cc { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; } .card .uno { grid-template-columns: minmax(0, 520px); }
+  .card p { font-size: 16px; line-height: 1.45; margin: 7px 0 0; }
+  .card.go { animation: entra .35s ease-out; } @keyframes entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .fiamma { animation: fiamma 1.3s ease-in-out infinite alternate; }
+  .stella { animation: stella 2.6s ease-in-out infinite alternate; }
+  @keyframes fiamma { from { transform: scale(1, 1) skewX(-3deg); } to { transform: scale(.93, 1.08) skewX(4deg); } }
+  @keyframes stella { from { transform: scale(.93) rotate(-3deg); } to { transform: scale(1.07) rotate(3deg); } }
+  .tag { display: inline-block; font: 700 12.5px/1.5 var(--sans); letter-spacing: .02em; text-transform: uppercase; color: #fff; padding: 1px 6px; }
+  .tag.ua { background: #1f4fd1; } .tag.ru { background: #c23a25; }
+  @media (max-width: 519px) { .card { min-height: 226px; } .card p { font-size: 15px; } .card h2 { font-size: 24px; } }
+  @media (prefers-reduced-motion: reduce) { .fiamma, .stella, .fiocchi, .card.go { animation: none; } .pz .in { transition: none; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
+<script src="disegni.js"></script>
 </head>
 <body>
 <main class="radar">
   <header>
     <h1 class="r-title">Due Natali, la stessa stella e lo stesso grano</h1>
-    <p class="r-sub">La vigilia ucraina e quella russa cadono a tredici giorni di distanza. Scegli una data, poi tocca un oggetto</p>
+    <p class="r-sub">La vigilia ucraina e quella russa cadono a tredici giorni di distanza. Scegli la tavola, poi tocca un piatto</p>
   </header>
   <div class="btns" id="ctl"></div>
   <div id="tb"></div>
-  <p class="ob" id="ob"></p>
-  <div class="cmp" id="cmp" aria-live="polite"></div>
+  <p class="hint" id="cap"></p>
+  <div class="card" id="card" aria-live="polite"></div>
   <details class="r-more"><summary>Come leggere i dati</summary><p class="r-note" id="nota"></p></details>
-  <footer class="r-foot"><span>Fonte: Smithsonian Folklife, OrthoChristian, The Irish Times</span><span>Elaborazione Radar – QN</span></footer>
+  <footer class="r-foot"><span>Fonte: Smithsonian Folklife, OrthoChristian, The Irish Times, Euromaidan Press, SBS Food, Timeanddate</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
 (function () {
   "use strict";
-  var R = Radar, f0 = function (v) { return R.fmt(v, 0); };
-
-  var O = {
-    data: ["La data", "Dal 2023 il Natale ufficiale è il 25 dicembre. La legge ha abbandonato il 7 gennaio per prendere le distanze dalla tradizione russa.", "La Chiesa ortodossa russa segue il calendario giuliano. La vigilia è il 6 gennaio, il Natale il 7."],
-    stella: ["La prima stella", "Nessuno mangia finché non sorge la prima stella. Chi la vede per primo sarà felice tutto l'anno.", "Si digiuna fino alla prima stella, che ricorda quella di Betlemme."],
-    ciotola: ["La ciotola di grano", "Si chiama kutia: grano, miele e semi di papavero. Si mangia per prima.", "Si chiama sochivo: grano o riso bolliti con il miele. Dà il nome alla vigilia, sochelnik."],
-    piatti: ["I dodici piatti", "Sono dodici come gli apostoli e tutti senza carne.", "Un tempo alla vigilia si mangiava solo la ciotola di grano, il resto arrivava dopo il Natale."],
-    canti: ["I canti", "Dopo cena i bambini vanno di casa in casa a cantare.", "Si torna a cantare per augurare gioia, spesso andando a trovare parenti e amici."]
+  var R = Radar;
+  // [titolo, testo per l'Ucraina, testo per la Russia]
+  var VOCI = {
+    stella: ["La prima stella", "Nessuno mangia finché non sorge. Chi la vede per primo sarà felice tutto l'anno.", "Si digiuna fino a quando appare, in ricordo di quella di Betlemme."],
+    kutia: ["La ciotola di grano", "Si chiama kutia: grano, miele e semi di papavero. Si mangia per prima.", "Si chiama sochivo: grano o riso bolliti con il miele. Dà il nome alla vigilia, sochelnik."],
+    caraffa: ["Uzvar", "Bevanda di frutta secca. Con la kutia apre la cena.", "La stessa bevanda di frutta secca, addolcita con il miele."],
+    borsch: ["Borsch di magro", "Zuppa di barbabietola. Alla vigilia si prepara senza carne, come tutti gli altri piatti."],
+    varenyky: ["Varenyky", "Mezzelune di pasta ripiene, tra i dodici piatti della vigilia."],
+    holubtsi: ["Holubtsi", "Involtini di cavolo, tra i dodici piatti della vigilia."],
+    kolach: ["Kolach", "Pane intrecciato ad anello, al centro della tavola. La forma richiama il sole e l'eternità."],
+    oca: ["Oca con le mele", null, "Arrosto, uno dei piatti tipici del 7 gennaio: finito il digiuno, torna la carne."],
+    vinegret: ["Vinegret", null, "Insalata di radici cotte e verdure sottaceto."],
+    pryaniki: ["Pryaniki", null, "Biscotti speziati, diffusi nel periodo di Natale."]
   };
-  var side = 0, obj = "ciotola", svg, parts = {}, k = 0;
-  d3.select("#nota").text("Le usanze cambiano da regione a regione e da famiglia a famiglia. In Ucraina la Chiesa ortodossa legata a Mosca ha annunciato che avrebbe continuato a celebrare il 7 gennaio. L'illustrazione è simbolica.");
-  d3.select("#ctl").selectAll("button").data(["24 dicembre, Ucraina", "6 gennaio, Russia"]).join("button").attr("type", "button").text(String).on("click", function (e, d) { side = d[0] === "2" ? 0 : 1; paint(); });
-  function paint() {
-    d3.selectAll("#ctl button").attr("aria-pressed", function (d, i) { return i === side; });
-    d3.select("#ob").text(O[obj][0]);
-    d3.select("#cmp").html(["In Ucraina", "In Russia"].map(function (t, i) { return '<div class="' + (i === side ? "on" : "") + '"><b>' + t + "</b><p>" + O[obj][i + 1] + "</p></div>"; }).join(""));
-    if (!svg) return;
-    svg.selectAll(".hot .ring").style("opacity", function () { return this.parentNode.__k === obj ? 1 : 0; });
-    svg.selectAll(".emb").transition().duration(R.reduced ? 0 : 600).style("stroke", side ? "var(--red)" : "var(--blue-2)");
-    svg.selectAll(".embf").transition().duration(R.reduced ? 0 : 600).style("fill", side ? "var(--red)" : "var(--blue-2)");
-    svg.selectAll(".pl").transition().duration(R.reduced ? 0 : 600).style("opacity", side ? .12 : 1); svg.select(".dnum").text(side ? "6" : "24"); svg.select(".dmon").text(side ? "GENNAIO" : "DICEMBRE"); R.scheduleHeight();
+  VOCI.sochivo = VOCI.kutia;
+  d3.select("#nota").text("Dei dodici piatti della vigilia ucraina ne sono disegnati sei: kutia, uzvar, borsch, varenyky, holubtsi e kolach. Gli altri cambiano da regione a regione e da famiglia a famiglia. Molti piatti sono comuni a entrambi i Paesi, e anche in Russia c'è chi prepara dodici piatti di magro per la vigilia. La tavola russa unisce la vigilia e il giorno di Natale. Dal 2023 il Natale ufficiale ucraino è il 25 dicembre; la Chiesa ortodossa ucraina legata a Mosca ha annunciato che avrebbe continuato a celebrare il 7 gennaio. I dodici piatti ricordano gli apostoli. Le illustrazioni sono simboliche.");
+
+  // ---------- la tavola imbandita: [disegno, x, y, scala] su 720 x 400 (largo) e 440 x 420 (stretto) ----------
+  var TAV = [
+    { b: "La tavola ucraina", cap: "La vigilia del 24 dicembre, con sei dei dodici piatti. Tocca un piatto o la stella", col: ["#1f4fd1", "#16398f"],
+      L: [["caraffa", 130, 92, .92], ["kolach", 360, 104, 1.08], ["borsch", 590, 118, .95], ["varenyky", 150, 226, 1.05], ["kutia", 360, 226, 1.06], ["holubtsi", 572, 228, 1.05]],
+      S: [["caraffa", 84, 82, .72], ["kolach", 220, 74, .8], ["borsch", 356, 92, .74], ["varenyky", 100, 188, .84], ["holubtsi", 340, 188, .84], ["kutia", 220, 254, .86]] },
+    { b: "La tavola russa", cap: "La vigilia del 6 gennaio e il Natale del 7. Tocca un piatto o la stella", col: ["#c23a25", "#8c2415"],
+      L: [["caraffa", 150, 92, .92], ["vinegret", 580, 122, 1], ["oca", 362, 122, 1.3], ["sochivo", 230, 236, 1], ["pryaniki", 496, 236, 1.05]],
+      S: [["caraffa", 84, 82, .72], ["vinegret", 352, 92, .74], ["oca", 218, 138, 1.02], ["sochivo", 116, 244, .84], ["pryaniki", 324, 244, .84]] }
+  ];
+  var cur = 0, W0 = 0;
+  d3.select("#ctl").selectAll("button").data(TAV).join("button").attr("type", "button").text(function (d) { return d.b; }).on("click", function (e, d) { cur = TAV.indexOf(d); tavola(true); });
+  function ricamo(x0, x1, y, amp, c) {        // punto croce: rombi e crocette lungo il bordo
+    var o = "", N = Math.round((x1 - x0) / 24), i, k;
+    for (i = 0; i <= N; i++) { var x = x0 + (x1 - x0) * i / N, yy = y + Math.sin(i / N * Math.PI) * amp; o += i % 2 ? '<path d="M' + (x - 4) + " " + (yy - 4) + "l8 8M" + (x + 4) + " " + (yy - 4) + 'l-8 8" stroke="' + c[1] + '" stroke-width="2.200"/>' : '<path d="M' + x + " " + (yy - 9) + "l9 9l-9 9l-9-9Z" + '" fill="' + c[0] + '"/><path d="M' + x + " " + (yy - 3.5) + 'l3.500 3.500l-3.500 3.500l-3.500-3.500Z" fill="#fdfaf3"/>'; }
+    return o;
   }
-  function hot(key, x, y, rx, ry) {
-    var g = svg.append("g").attr("class", "hot").attr("tabindex", 0).attr("role", "button").attr("aria-label", O[key][0]).attr("transform", "translate(" + x + "," + y + ")"); g.node().__k = key;
-    g.append("ellipse").attr("rx", rx).attr("ry", ry).style("fill", "transparent"); g.append("ellipse").attr("class", "ring").attr("rx", rx).attr("ry", ry);
-    function go() { obj = key; paint(); } g.on("click", go).on("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); return g;
+  var sel = null, pezzi = null;
+  function gemello(k) { return k === "sochivo" ? "kutia" : k; }
+  function scheda(anim) {
+    if (!sel) { d3.select("#card").html("<h2>Tocca un piatto</h2><p>Scopri come si chiama e che cosa significa sulla tavola ucraina e su quella russa.</p>"); if (pezzi) pezzi.classed("sel off", false); R.scheduleHeight(); return; }
+    var v = VOCI[sel], ua = v[1] && '<div><span class="tag ua">In Ucraina</span><p>' + v[1] + "</p></div>", ru = v[2] && '<div><span class="tag ru">In Russia</span><p>' + v[2] + "</p></div>";
+    var c = d3.select("#card").html("<h2>" + v[0] + '</h2><div class="cc' + (ua && ru ? "" : " uno") + '">' + (ua || "") + (ru || "") + "</div>").classed("go", false);
+    if (anim) { void c.node().offsetWidth; c.classed("go", true); }
+    if (pezzi) pezzi.classed("sel", function (p) { return gemello(p[0]) === sel; }).classed("off", function (p) { return gemello(p[0]) !== sel; }).attr("aria-pressed", function (p) { return gemello(p[0]) === sel; });
+    R.scheduleHeight();
   }
-  R.responsive("#tb", function (W) {
-    d3.select("#tb").select("svg").remove(); svg = d3.select("#tb").append("svg").attr("viewBox", "0 0 720 430").attr("width", W).attr("role", "group").attr("aria-label", "Tavola della vigilia con finestra, stella, piatti, ciotola e fieno");
-    // finestra
-    svg.append("rect").attr("x", 255).attr("y", 8).attr("width", 210).attr("height", 172).attr("rx", 105).style("fill", "var(--blue-5)").style("stroke", "var(--grey-2)").style("stroke-width", 7);
-    var cp = svg.append("clipPath").attr("id", "win").append("rect").attr("x", 259).attr("y", 12).attr("width", 202).attr("height", 164).attr("rx", 101), rnd = d3.randomLcg(3);
-    parts.snow = svg.append("g").attr("clip-path", "url(#win)").selectAll("circle").data(d3.range(36).map(function () { return { x: 260 + rnd() * 200, y: rnd() * 180, v: 8 + rnd() * 14, p: rnd() * 6 }; })).join("circle").attr("r", 2).style("fill", "var(--bg)");
-    svg.append("path").attr("d", "M360,8V180M255,104H465").style("stroke", "var(--grey-2)").style("stroke-width", 4);
-    // calendario
-    var c = hot("data", 120, 92, 66, 70); c.append("rect").attr("x", -42).attr("y", -46).attr("width", 84).attr("height", 92).attr("rx", 5).style("fill", "var(--bg)").style("stroke", "var(--ink)").style("stroke-width", 2.5); c.append("rect").attr("class", "embf").attr("x", -42).attr("y", -46).attr("width", 84).attr("height", 20);
-    c.append("text").attr("class", "dnum").attr("text-anchor", "middle").attr("y", 20).style("font", "700 42px var(--sans)").style("fill", "var(--ink)"); c.append("text").attr("class", "dmon").attr("text-anchor", "middle").attr("y", 38).style("font", "600 11px var(--sans)").style("fill", "var(--ink-2)");
-    // stella
-    var s = hot("stella", 312, 62, 36, 36); parts.star = s.append("path").attr("d", "M0,-26L5,-6L22,-13L9,0L22,13L5,6L0,26L-5,6L-22,13L-9,0L-22,-13L-5,-6Z").attr("class", "embf");
-    // ghirlanda / ricamo a parete
-    svg.append("path").attr("d", "M560,40q50,40 110,0").style("fill", "none").style("stroke", "var(--grey-3)").style("stroke-width", 3); d3.range(6).forEach(function (i) { svg.append("path").attr("class", "embf").attr("d", "M" + (572 + i * 17) + "," + (50 + Math.sin((i + .6) / 6 * Math.PI) * 13) + "l7,16l-14,0z"); });
-    // fieno e tovaglia
-    svg.append("path").attr("d", "M70,372V424M650,372V424").style("stroke", "var(--grey-2)").style("stroke-width", 14);
-    svg.append("path").attr("d", "M92,216H628L692,342Q360,356 28,342Z").style("fill", "var(--bg)").style("stroke", "var(--grey-3)").style("stroke-width", 2);
-    var z = "M48,326"; for (var i = 1; i <= 52; i++) z += "L" + (48 + i * 12) + "," + (326 + (i % 2 ? -9 : 0) + Math.sin(i / 52 * Math.PI) * 8); svg.append("path").attr("class", "emb").attr("d", z).style("fill", "none").style("stroke-width", 3);
-    hot("canti", 615, 62, 70, 36);
-    // dodici piatti
-    var P = hot("piatti", 175, 268, 112, 46), pos = []; [[238, 5, 150, 105], [300, 7, 96, 88]].forEach(function (r) { d3.range(r[1]).forEach(function (j) { pos.push([r[2] + j * r[3], r[0]]); }); }); 
-    pos.forEach(function (p, j) { var d = svg.append("g").attr("class", "pl").attr("transform", "translate(" + p[0] + "," + p[1] + ")").style("pointer-events", "none"); d.append("ellipse").attr("rx", 31).attr("ry", 13).style("fill", "var(--grey-5)").style("stroke", "var(--grey-3)"); d.append("ellipse").attr("rx", 21).attr("ry", 8).style("fill", "var(--bg)"); d.append("path").attr("d", ["M-14,0q14,-15 28,0z", "M-12,-2h24v5h-24z", "M-15,1a5,5 0 0,1 10,0a5,5 0 0,1 10,0a5,5 0 0,1 10,0z", "M-15,0q12,-10 24,0l7,-5v10l-7,-5q-12,10 -24,0z"][j % 4]).style("fill", "var(--grey-" + (2 + j % 3) + ")"); });
-    // ciotola, candela
-    var B = hot("ciotola", 360, 262, 64, 42); B.append("path").attr("d", "M-42,-8H42Q38,26 14,30H-14Q-38,26 -42,-8Z").attr("class", "embf"); B.append("ellipse").attr("cy", -8).attr("rx", 42).attr("ry", 10).style("fill", "var(--grey-5)").style("stroke", "var(--ink)"); d3.range(26).forEach(function () { var a = rnd() * 6.3, q = Math.sqrt(rnd()); B.append("circle").attr("cx", Math.cos(a) * q * 35).attr("cy", -8 + Math.sin(a) * q * 7).attr("r", 2.1).style("fill", rnd() > .5 ? "var(--grey-1)" : "var(--grey-3)"); });
-    parts.steam = B.append("g").selectAll("path").data([-14, 2, 18]).join("path").style("fill", "none").style("stroke", "var(--grey-4)").style("stroke-width", 2);
-    var cn = svg.append("g").attr("transform", "translate(476,232)").style("pointer-events", "none"); cn.append("rect").attr("x", -6).attr("y", -44).attr("width", 12).attr("height", 46).style("fill", "var(--grey-5)").style("stroke", "var(--ink)"); parts.fl = cn.append("path").attr("d", "M0,-46C-8,-53 -5,-62 0,-73C5,-62 8,-53 0,-46Z").attr("class", "embf");
-    anim(0); paint();
-  });
-  function anim(e) { if (!svg) return; parts.star.attr("transform", "scale(" + (1 + .12 * Math.sin(e / 420)) + ") rotate(" + 8 * Math.sin(e / 900) + ")"); parts.fl.attr("transform", "scale(1," + (1 + .02 * Math.sin(e / 90)) + ") skewX(" + 3 * Math.sin(e / 170) + ")"); parts.snow.attr("cx", function (d) { return d.x + Math.sin(e / 900 + d.p) * 5; }).attr("cy", function (d) { return (d.y + e / 1000 * d.v) % 180; }); parts.steam.attr("d", function (x) { var p = "M" + x + ",-20"; for (var q = 1; q < 7; q++) p += "L" + (x + Math.sin(e / 450 + q + x) * 4) + "," + (-20 - q * 6); return p; }).style("opacity", .6); }
-  if (!R.reduced) d3.timer(anim); paint();
+  // ---------- la stanza: parete di assi di legno, pavimento, finestra sulla notte ----------
+  function parete(w, h, y) {
+    var rnd = d3.randomLcg(6), o = '<rect width="' + w + '" height="' + h + '" fill="#d3ae7d"/>', C = ["#d9b688", "#cfa975", "#d5b081", "#caa26d"], a = 38, i, j;
+    for (i = 0; i * a < y; i++) {
+      var yy = i * a; o += '<rect y="' + yy + '" width="' + w + '" height="' + a + '" fill="' + C[i % 4] + '"/><path d="M0 ' + (yy + 1.2) + "H" + w + '" stroke="#ecd0a4" stroke-width="1.600"/><path d="M0 ' + (yy + a - .8) + "H" + w + '" stroke="#94693a" stroke-width="1.800"/>';
+      for (j = 0; j < 5; j++) { var x = rnd() * w, l = 50 + rnd() * 130, q = yy + 8 + rnd() * (a - 16); o += '<path d="M' + x.toFixed(0) + " " + q.toFixed(1) + "q" + (l / 2).toFixed(0) + " " + (rnd() * 6 - 3).toFixed(1) + " " + l.toFixed(0) + ' 0" stroke="#b08551" stroke-width="1" fill="none" opacity=".6"/>'; }
+      if (i % 2) { var n = rnd() * w; o += '<ellipse cx="' + n.toFixed(0) + '" cy="' + (yy + a / 2) + '" rx="7" ry="4" fill="#a87a45"/><ellipse cx="' + n.toFixed(0) + '" cy="' + (yy + a / 2) + '" rx="3.500" ry="1.800" fill="#7f552b"/>'; }
+      var g = rnd() * w; o += '<path d="M' + g.toFixed(0) + " " + yy + "v" + a + '" stroke="#94693a" stroke-width="1.500"/>';
+    }
+    o += '<rect y="' + (y - 10) + '" width="' + w + '" height="10" fill="#9c6c3b"/><rect y="' + (y - 10) + '" width="' + w + '" height="2.500" fill="#c4935c"/><rect y="' + y + '" width="' + w + '" height="' + (h - y) + '" fill="#8a5b31"/>';
+    for (i = -2; i < 14; i++) o += '<path d="M' + (w / 2 + (i - 5.5) * w * .085) + " " + y + "L" + (w / 2 + (i - 5.5) * w * .12) + " " + h + '" stroke="#6a4321" stroke-width="1.600"/>';
+    return o;
+  }
+  function finestra(c) {                      // centrata in (0, 0), vetro 164 x 118
+    var rnd = d3.randomLcg(21), o = '<defs><linearGradient id="notte" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101f47"/><stop offset="1" stop-color="#4a6aa5"/></linearGradient><clipPath id="vetro"><rect x="-82" y="-62" width="164" height="118"/></clipPath></defs>', i;
+    o += '<rect x="-94" y="-72" width="192" height="142" rx="3" fill="#6a4321" opacity=".35"/><g clip-path="url(#vetro)"><rect x="-82" y="-62" width="164" height="118" fill="url(#notte)"/>';
+    for (i = 0; i < 40; i++) o += '<circle cx="' + (rnd() * 164 - 82).toFixed(1) + '" cy="' + (rnd() * 84 - 62).toFixed(1) + '" r="' + (.5 + rnd()).toFixed(1) + '" fill="#e4ecff"/>';
+    o += '<path d="M-82 26Q-40 8 0 24T82 18V60H-82Z" fill="#a9bfdd"/><path d="M-82 40Q-30 26 12 42T82 36V60H-82Z" fill="#f4f8fd"/>';
+    [[-58, 34, 26], [-44, 38, 34], [64, 34, 30]].forEach(function (a) { o += '<path d="M' + a[0] + " " + (a[1] - a[2]) + "l" + a[2] * .3 + " " + a[2] + "h" + -a[2] * .6 + 'Z" fill="#2b5a4c"/><path d="M' + a[0] + " " + (a[1] - a[2]) + "l" + a[2] * .13 + " " + a[2] * .42 + "l" + -a[2] * .13 + " " + -a[2] * .06 + "l" + -a[2] * .13 + " " + a[2] * .06 + 'Z" fill="#f4f8fd"/>'; });
+    o += '<path d="M20 46V30L33 20L46 30V46Z" fill="#7a4a28"/><path d="M16 32L33 17L50 32" stroke="#f4f8fd" stroke-width="5.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="28" y="33" width="9" height="8" fill="#ffd27a"/>';
+    o += '<g transform="translate(-38 -26)"><g class="astro"><g class="stella" style="transform-origin:0 0"><circle r="26" fill="#ffd45e" opacity=".16"/><circle r="15" fill="#ffd45e" opacity=".28"/><path d="M0 -26L4 -4L26 0L4 4L0 26L-4 4L-26 0L-4 -4Z" fill="#ffd45e"/><path d="M-11 -11L0 -4L11 -11L4 0L11 11L0 4L-11 11L-4 0Z" fill="#fff0bd"/></g></g></g>';
+    for (i = 0; i < 2; i++) { o += '<g class="fiocchi">'; for (var j = 0; j < 16; j++) { var x = (rnd() * 164 - 82).toFixed(1), y = rnd() * 130 - 62, r = (.9 + rnd() * 1.1).toFixed(1); o += '<circle cx="' + x + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="#fff"/><circle cx="' + x + '" cy="' + (y - 130).toFixed(1) + '" r="' + r + '" fill="#fff"/>'; } o += "</g>"; }
+    o += '<path d="M-82 56V44Q-72 52 -58 53Q-40 50 -20 54H0V56ZM0 56V54Q24 50 44 54Q66 52 82 44V56Z" fill="#fff" opacity=".9"/><path d="M46 -62L10 56H24L60 -62ZM70 -62L52 -4H58L76 -62Z" fill="#fff" opacity=".07"/></g>';
+    // telaio, traversi, davanzale
+    o += '<path d="M0 -62V56M-82 -4H82" stroke="#7a4a28" stroke-width="7"/><path d="M-1.800 -62V56M-82 -5.800H82" stroke="#b07a48" stroke-width="2"/><rect class="telaio" x="-86.500" y="-66.500" width="173" height="127" fill="none" stroke="#7a4a28" stroke-width="10"/><rect x="-89.500" y="-69.500" width="179" height="133" fill="none" stroke="#b07a48" stroke-width="2"/><rect x="-82" y="-62" width="164" height="118" fill="none" stroke="#54301a" stroke-width="1.500"/>';
+    o += '<path d="M-102 62H102V72H-102Z" fill="#9c6c3b"/><path d="M-102 62H102V65H-102Z" fill="#d6a76c"/>';
+    // tende con il ricamo della tavola
+    [-1, 1].forEach(function (d) {
+      o += '<g transform="scale(' + d + ' 1)"><path d="M44 -74H102V20Q92 26 84 20Q86 -30 44 -74Z" fill="#fdfaf3"/><path d="M60 -74Q92 -30 90 22M80 -74Q100 -34 97 22" stroke="#dcd3c0" stroke-width="2" fill="none"/><path d="M47 -70Q87 -28 84.500 20" stroke="' + c[0] + '" stroke-width="3" fill="none"/><path d="M83 6Q93 12 102 6" stroke="' + c[0] + '" stroke-width="5" fill="none"/>';
+      [[60, -52], [71, -36], [79, -18]].forEach(function (q) { o += '<path d="M' + (q[0] + 7) + " " + (q[1] - 5) + "l5 5l-5 5l-5 -5Z" + '" fill="' + c[0] + '"/>'; }); o += "</g>";
+    });
+    return o + '<rect x="-110" y="-79" width="220" height="7" rx="3.500" fill="#7a4a28"/><rect x="-108" y="-78" width="216" height="2" rx="1" fill="#c4935c"/><circle cx="-111" cy="-75.500" r="6" fill="#7a4a28"/><circle cx="111" cy="-75.500" r="6" fill="#7a4a28"/>';
+  }
+  function tavola(anim) {
+    var T = TAV[cur], st = W0 < 520, w = st ? 440 : 720, SU = st ? 128 : 158, h = (st ? 396 : 376) + SU, B = (st ? 318 : 296) + SU, a = st ? 44 : 78, top = (st ? 96 : 104) + SU;
+    d3.selectAll("#ctl button").attr("aria-pressed", function (d, i) { return i === cur; });
+    d3.select("#cap").text(T.cap);
+    if (!T[st ? "S" : "L"].some(function (p) { return gemello(p[0]) === sel; }) && sel !== "stella") sel = null;
+    d3.select("#tb").select("svg").remove();
+    var svg = d3.select("#tb").append("svg").attr("viewBox", "0 0 " + w + " " + h).attr("width", W0).attr("role", "group").attr("aria-label", T.b).style("overflow", "hidden").style("border-radius", "6px");
+    svg.append("g").html(parete(w, h, B + 26));
+    svg.append("g").html('<path d="M' + (w * .12) + " " + (B + 40) + "V" + (h - 2) + "M" + (w * .88) + " " + (B + 40) + "V" + (h - 2) + '" stroke="#7a4a28" stroke-width="16"/>' +
+      '<path d="M' + a + " " + top + "H" + (w - a) + "L" + (w - 4) + " " + B + "Q" + w / 2 + " " + (B + 16) + " 4 " + B + 'Z" fill="#fdfaf3" stroke="#d6d0c2" stroke-width="1.500"/>' +
+      '<path d="M4 ' + B + "Q" + w / 2 + " " + (B + 16) + " " + (w - 4) + " " + B + "L" + (w - 10) + " " + (B + 54) + "Q" + w / 2 + " " + (B + 72) + " 10 " + (B + 54) + 'Z" fill="#efe9db"/>' +
+      ricamo(26, w - 26, B + 28, 11, T.col) +
+      '<path d="M8 ' + (B + 46) + "Q" + w / 2 + " " + (B + 64) + " " + (w - 8) + " " + (B + 46) + 'M6 ' + (B + 9) + "Q" + w / 2 + " " + (B + 26) + " " + (w - 6) + " " + (B + 9) + '" fill="none" stroke="' + T.col[0] + '" stroke-width="2.500"/>');
+    var P = [["stella", w / 2, (st ? 75 : 95) - SU, st ? .84 : 1.06]].concat(T[st ? "S" : "L"].slice().sort(function (p, q) { return p[2] - q[2]; }));
+    function pos(p, dy) { return "translate(" + p[1] + "," + (p[2] + SU + (p[0] === "stella" ? 0 : 18) + dy) + ")"; }
+    pezzi = svg.selectAll("g.pz").data(P).join("g").attr("class", function (p) { return "pz" + (p[0] === "stella" ? " fin" : ""); }).attr("tabindex", 0).attr("role", "button").attr("aria-label", function (p) { return p[0] === "sochivo" ? "Sochivo" : p[0] === "kutia" ? "Kutia" : VOCI[p[0]][0]; }).html(function (p) {
+      var k = p[3], s0 = p[0] === "stella", mx = s0 ? 94 * k : -78 * k, my = s0 ? -62 * k : -36 * k, q = st ? 15 : 12;
+      return '<ellipse class="hit" cy="' + (s0 ? 0 : -12 * k) + '" rx="' + (s0 ? 112 : 100) * k + '" ry="' + (s0 ? 78 : 56) * k + '" fill="transparent"/><g class="in"><g transform="scale(' + k + ") translate(" + (s0 ? "0 0" : "-110 -96") + ')">' + (s0 ? finestra(T.col) : Piatti[p[0]]()) + '</g><g class="mk" transform="translate(' + mx + " " + my + ')"><circle r="' + q + '"/><path d="M' + -q * .42 + " 0H" + q * .42 + '"/><path class="v" d="M0 ' + -q * .42 + "V" + q * .42 + '"/></g></g>';
+    });
+    function tocca(e, p) { sel = gemello(p[0]); scheda(true); }
+    pezzi.on("click", tocca).on("keydown", function (e, p) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tocca(e, p); } });
+    if (anim && !R.reduced) pezzi.attr("transform", function (p) { return pos(p, p[0] === "stella" ? 0 : -70); }).style("opacity", function (p) { return p[0] === "stella" ? 1 : 0; }).transition().delay(function (p, i) { return i * 80; }).duration(520).ease(d3.easeBackOut.overshoot(1.1)).attr("transform", function (p) { return pos(p, 0); }).style("opacity", 1);
+    else pezzi.attr("transform", function (p) { return pos(p, 0); });
+    scheda(anim);
+  }
+  R.responsive("#tb", function (W, phase) { W0 = W; tavola(phase === "play"); });
 })();
 </script>
 </body>
